@@ -1,0 +1,523 @@
+.sj-ui {
+  --ice: #91edf9;
+  --paper: #f4fbff;
+  --muted: #aacbdc;
+  --night: #051426;
+  --gold: #ffca4d;
+  --line: #a0daff45;
+  --mono: 'SFMono-Regular', 'Menlo', 'Consolas', ui-monospace, monospace;
+  --display: 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  font: 600 16px/1.35 system-ui, sans-serif;
+  color: var(--paper);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+.sj-ui *, .sj-ui *::before, .sj-ui *::after {box-sizing: border-box}
+.sj-ui h1, .sj-ui h2, .sj-ui h3, .sj-ui p {margin: 0}
+.sj-ui button {
+  appearance: none;
+  pointer-events: auto;
+  cursor: pointer;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  outline: none;
+}
+.sj-ui button[aria-disabled] {cursor: default; opacity: .52}
+.sj-ui .sj-icon {width: 1.28em; height: 1.28em; flex: none; vertical-align: middle}
+.sj-ui .sj-screen {position: absolute; inset: 0; font-size: 1.45cqw}
+.sj-ui[data-mode=title] {
+  background: linear-gradient(90deg, #00091f66, #03112630 38%, transparent 60%),
+              radial-gradient(ellipse at 9% 96%, #000818b8, transparent 58%);
+}
+.sj-logo {
+  position: absolute;
+  width: 45cqw;
+  top: 5.4cqw;
+  left: 6.8cqw;
+  text-align: center;
+  filter: drop-shadow(0 .65cqw .8cqw #00081888);
+}
+.sj-logo svg {display: block; width: 100%; overflow: visible}
+.sj-logo span {
+  display: flex;
+  align-items: center;
+  gap: .95cqw;
+  justify-content: center;
+  margin: .25cqw auto;
+  width: 96%;
+  white-space: nowrap;
+  font-size: 1.3cqw;
+  text-transform: uppercase;
+  letter-spacing: .21em;
+  font-weight: 850;
+  color: #ecfaff;
+  text-shadow: 0 0 1cqw #3bbcff66;
+}
+.sj-logo span::before, .sj-logo span::after {
+  content: '';
+  flex: 1;
+  height: .12cqw;
+  background: linear-gradient(90deg, transparent, var(--ice));
+}
+.sj-logo span::after {transform: scaleX(-1)}
+.sj-glint {filter: drop-shadow(0 0 8px #fff); animation: sj-glint 5s infinite; transform-origin: 528px 0}
+@keyframes sj-glint {
+  0%, 82%, 100% {transform: scale(.6); opacity: .7}
+  90% {transform: scale(1.4); opacity: 1}
+}
+.sj-title-options {
+  position: absolute;
+  left: 8.7cqw;
+  top: 28.55cqw;
+  display: grid;
+  gap: .3cqw;
+}
+.sj-ui .sj-title-btn {
+  position: relative;
+  height: 4.55cqw;
+  width: 25.5cqw;
+  display: flex;
+  align-items: center;
+  padding-left: 2.4cqw;
+  gap: 1.45cqw;
+  font-weight: 800;
+  letter-spacing: .105em;
+  text-transform: uppercase;
+  font-size: 1.62cqw;
+  text-shadow: 0 .15em .35em #000916;
+  transform: translateX(0);
+  transition: transform .15s;
+}
+.sj-title-btn .sj-icon {color: var(--ice); width: 1.85cqw; height: 1.85cqw}
+.sj-ui .sj-choice.is-active {
+  color: var(--night);
+  text-shadow: none;
+  background: linear-gradient(115deg, #ffe987 0%, #ffca3e 60%, #ffa326 100%);
+}
+.sj-ui .sj-title-btn.is-active {
+  clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
+  box-shadow: inset 0 .18cqw #fff5bc;
+  transform: translateX(.6cqw);
+}
+.sj-title-btn.is-active .sj-icon {color: inherit}
+.sj-title-btn small {font-size: 1.04cqw; letter-spacing: .01em; text-transform: none; white-space: nowrap}
+.sj-title-btn:has(small).is-active::after {display: none}
+.sj-title-btn.is-active::after {
+  content: '';
+  position: absolute;
+  right: 1.6cqw;
+  width: 2.3cqw;
+  height: 100%;
+  transform: skew(-13deg);
+  background: repeating-linear-gradient(90deg, #9d4f162e 0 .5cqw, transparent .5cqw .9cqw);
+}
+.sj-ui .sj-sound {
+  position: absolute;
+  bottom: 2.8cqw;
+  right: 3.5cqw;
+  display: grid;
+  width: 3.4cqw;
+  height: 3.4cqw;
+  place-items: center;
+  border: 1px solid #c7efff78;
+  background: #030e21a3;
+  border-radius: 50%;
+}
+.sj-footer {
+  position: absolute;
+  left: 6.5cqw;
+  bottom: 3.2cqw;
+  display: flex;
+  gap: 2cqw;
+  font-size: 1.16cqw;
+  align-items: center;
+  color: #c9dfea;
+  text-shadow: 0 .1em .15em #000;
+  max-width: 87cqw;
+}
+.sj-ui[data-mode=title] .sj-footer {left: 9.6cqw}
+.sj-footer > span, .sj-footer > button, .sj-keys {
+  display: flex;
+  align-items: center;
+  gap: .65cqw;
+  white-space: nowrap;
+}
+.sj-footer button:is(:focus-visible, :hover) {color: var(--gold)}
+.sj-ui kbd {
+  min-width: 1.9em;
+  font: 700 1.08cqw/1.72 system-ui, sans-serif;
+  padding-inline: .54em;
+  color: #f1faff;
+  background: #183047a6;
+  box-shadow: inset 0 -.1em #a2e6ff2a;
+  border: 1px solid #badff885;
+  border-radius: .36em;
+  text-align: center;
+}
+.sj-ui kbd + kbd {margin-left: -.35cqw}
+.sj-footer .sj-hint {white-space: normal; color: var(--ice); font-size: 1.12cqw}
+@media (prefers-reduced-motion: reduce) {
+  .sj-ui * {animation: none !important; transition: none !important}
+}
+
+/* The instrument panel occupies the corners only. The cable and cargo pass
+   behind the transparent space between the two readouts. */
+.sj-rack {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5.8cqw 3.3cqw 2.5cqw;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  background: linear-gradient(transparent, #000d1beb);
+  text-shadow: 0 1px 4px #05101b;
+}
+.sj-rack span {
+  font-size: 1.48cqw;
+  line-height: 1;
+  letter-spacing: .13em;
+  font-weight: 750;
+}
+.sj-readings {width: 32cqw; display: grid; gap: 1.1cqw}
+.sj-readings > div {display: flex; justify-content: space-between; align-items: center}
+.sj-gauge {
+  display: block;
+  width: 21.7cqw;
+  height: .95cqw;
+  background: #4c606f;
+  transform: skew(-18deg);
+  mask: repeating-linear-gradient(to right, black 0 9%, transparent 9% 10%);
+}
+.sj-gauge::before {
+  content: '';
+  display: block;
+  width: var(--level);
+  height: 100%;
+  background: linear-gradient(90deg, #19bcd0, #88f6fb);
+}
+.sj-gauge.is-low::before {background: #ff6036}
+.sj-weapon::before {background: linear-gradient(90deg, #f4802c, #ffdb86)}
+.sj-ui[data-mode=finale] .sj-gauge {mask: repeating-linear-gradient(to right, black 0 23%, transparent 23% 25%)}
+.sj-right, .sj-pilots {display: flex; align-items: center}
+.sj-pilots {font: bold 2.55cqw system-ui, sans-serif; letter-spacing: .02em; gap: 1cqw; white-space: nowrap}
+.sj-pilots .sj-icon {width: 3.45cqw; height: 3.45cqw}
+.sj-score {display: grid; text-align: right; padding-left: 2.4cqw; border-left: 1px solid #afcadd66; margin-left: 2.4cqw; gap: .25cqw}
+.sj-score span {color: #a5e1ed}
+.sj-score b {font: 700 3.05cqw/1.07 var(--mono); letter-spacing: .055em}
+.sj-notice, .sj-bonus, .sj-steer {
+  position: absolute;
+  top: 2.1cqw;
+  text-align: center;
+  font-size: 1.3cqw;
+  letter-spacing: .035em;
+  padding: .82cqw 2.2cqw;
+  color: white;
+  background: #031326e0;
+  border-bottom: .16cqw solid var(--ice);
+  clip-path: polygon(.9cqw 0, 100% 0, calc(100% - .9cqw) 100%, 0 100%);
+  white-space: pre;
+}
+.sj-notice {
+  font-size: 1.55cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  animation: sj-arrive .24s ease-out;
+  white-space: normal;
+  width: max-content;
+  max-width: 74cqw;
+}
+.sj-bonus {left: 2.4cqw}
+.sj-bonus span {color: var(--ice); margin-right: 1.3cqw; text-transform: uppercase; letter-spacing: .12em}
+.sj-bonus b {font-family: var(--mono)}
+.sj-steer {right: 2.4cqw; color: #fff0cf; border-color: var(--gold)}
+.sj-ui:is([data-mode=bonus],[data-mode=finale]) .sj-notice {top: 7cqw}
+@keyframes sj-arrive {
+  from {opacity: 0; translate: 0 .45cqw}
+  to {opacity: 1; translate: 0}
+}
+
+/* Menu screens sit over the renderer. The vignette is stronger on the left
+   to leave the active planet, ship or cavern visible on the right. */
+.sj-ui:not(:is([data-mode=flight],[data-mode=title],[data-mode=landing],[data-mode=bonus],[data-mode=finale])) {
+  background: linear-gradient(95deg, #020c1df5, #041733e8 32%, #05162b96 57%, #00112a22 87%),
+              linear-gradient(0deg, #000c1eda, transparent 22%);
+}
+.sj-ui:is([data-mode=assembly],[data-mode=ending]) {
+  background: linear-gradient(90deg, #020c1df5, #041733e8 32%, #05162b8f 47%, transparent 64%);
+}
+.sj-ui:is([data-mode=assembly],[data-mode=ending]) h2 {font-size: 4cqw}
+.sj-ui:is([data-mode=controls],[data-mode=shop],[data-mode=equipment],[data-mode=map]) .sj-screen {
+  background: linear-gradient(120deg, #061430ab, #082747d1 58%, #011127d4);
+}
+.sj-sheet {
+  position: absolute;
+  left: 6.5cqw;
+  top: 5.2cqw;
+  width: 87cqw;
+}
+.sj-ui header {display: grid; gap: .8cqw}
+.sj-overline {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  font-size: 1.25cqw;
+  font-weight: 800;
+  color: var(--ice);
+  text-transform: uppercase;
+  letter-spacing: .18em;
+}
+.sj-overline::before {
+  display: inline-block;
+  content: '';
+  width: 2.2cqw;
+  height: .92cqw;
+  transform: skewX(-15deg);
+  background: repeating-linear-gradient(90deg, var(--gold) 0 .5cqw, transparent .5cqw .8cqw);
+}
+.sj-ui h2 {
+  font-family: var(--display);
+  font-size: 4.35cqw;
+  text-transform: uppercase;
+  font-weight: 1000;
+  letter-spacing: -.035em;
+  line-height: 1;
+  transform: skewX(-10deg);
+  transform-origin: left bottom;
+  color: #f4fdff;
+  text-shadow: 0 .06em #16648c, 0 .09em #041a33;
+}
+.sj-ui h2.sj-long {font-size: 3.6cqw}
+.sj-ui p {font-size: 1.6cqw; color: #e2edf6; line-height: 1.55; font-weight: 500; text-wrap: pretty; white-space: pre-line}
+.sj-ui .sj-error {margin-top: 1.05cqw; color: #ffb686; font-weight: 700; font-size: 1.4cqw}
+.sj-standard {
+  width: 50cqw;
+  display: flex;
+  gap: 2.5cqw;
+  flex-direction: column;
+  justify-content: center;
+  top: 4cqw;
+  height: 43.5cqw;
+  animation: sj-arrive .3s ease-out;
+}
+.sj-standard p {max-width: 38cqw}
+.sj-objective {
+  border-left: .22cqw solid var(--gold);
+  font-size: 1.45cqw;
+  color: #fff7de;
+  padding: .2cqw 1.25cqw;
+  line-height: 1.5;
+  max-width: 38cqw;
+  text-wrap: pretty;
+}
+.sj-options {
+  display: grid;
+  gap: .4cqw;
+  width: 26cqw;
+}
+.sj-ui .sj-option {
+  display: flex;
+  align-items: center;
+  height: 4cqw;
+  padding: 0 2.1cqw 0 1.75cqw;
+  gap: 1cqw;
+  text-align: left;
+  text-transform: uppercase;
+  font-weight: 800;
+  font-size: 1.42cqw;
+  letter-spacing: .05em;
+  background: #08213bab;
+  clip-path: polygon(.86cqw 0, 100% 0, calc(100% - .86cqw) 100%, 0 100%);
+}
+.sj-option small {margin-left: auto; letter-spacing: 0; font-size: 1cqw; font-weight: 650; text-transform: none}
+.sj-option .sj-icon {width: 1em}
+.sj-code, .sj-account {
+  position: absolute;
+  right: 6.5cqw;
+  bottom: 3.2cqw;
+  display: grid;
+  text-align: right;
+  color: white;
+  font: 700 1.62cqw/1.35 var(--mono);
+  letter-spacing: .092em;
+  gap: .25cqw;
+}
+.sj-code span, .sj-account span {
+  font: 750 1.1cqw/1.2 system-ui,sans-serif;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--ice);
+}
+.sj-code b {user-select: text; -webkit-user-select: text; pointer-events: auto; cursor: text}
+.sj-landing {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #021125a8, transparent 38%, transparent 75%, #0211257a);
+  padding: 4cqw 5cqw;
+}
+.sj-landing header {animation: sj-arrive .5s ease-out}
+.sj-landing h2 {font-size: 3.2cqw}
+.sj-landing small {position: absolute; right: 4cqw; bottom: 3cqw; white-space: pre; text-shadow: 0 0 .4cqw black}
+.sj-password {width: 40cqw}
+.sj-password > p:not(.sj-error) {margin-top: 1.6cqw; font-size: 1.36cqw; color: var(--muted)}
+.sj-password-code {
+  display: flex;
+  align-items: center;
+  gap: .4cqw;
+  margin: .5cqw 0 2cqw;
+}
+.sj-password-code b {
+  font: 700 2.3cqw/1.65 var(--mono);
+  border-bottom: .16cqw solid #96cbeaaa;
+  color: var(--ice);
+  text-align: center;
+  width: 2.5cqw;
+}
+.sj-password-code .is-next {border-color: var(--gold); color: var(--gold)}
+.sj-password-code b:nth-child(7) {margin-left: 1.45cqw}
+.sj-password nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: .65cqw;
+  width: 36.7cqw;
+}
+.sj-ui .sj-letter, .sj-ui .sj-entry {
+  height: 4.45cqw;
+  font: bold 2.1cqw var(--mono);
+  background: #103455db;
+  border-bottom: .15cqw solid #8ccfec5c;
+}
+.sj-ui .sj-entry {
+  grid-column: span 2;
+  font: 800 1.43cqw system-ui,sans-serif;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.sj-controls table {
+  margin: 2.1cqw 0 1.6cqw;
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+.sj-controls thead {
+  font-size: 1.18cqw;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ice);
+}
+.sj-controls th, .sj-controls td {height: 3.1cqw; width: 33%}
+.sj-controls tbody tr {border-top: 1px solid var(--line)}
+.sj-controls td {font-size: 1.34cqw; color: #daedfa}
+.sj-controls .sj-option {height: 3.5cqw; width: 15cqw}
+.sj-controls .sj-options {width: 15cqw}
+.sj-help {display: flex; align-items: center; gap: 2.25cqw}
+.sj-help p {font-size: 1.29cqw; color: var(--ice)}
+.sj-controls kbd + kbd {margin-left: .32cqw}
+.sj-depart {position: absolute; inset: 0; cursor: pointer; pointer-events: auto}
+
+.sj-account {right: 0; top: 1.45cqw; bottom: auto; font-size: 2.4cqw}
+.sj-inventory {
+  display: grid;
+  grid-template-columns: 47cqw 1fr;
+  gap: 4.5cqw;
+  margin-top: 2.4cqw;
+}
+.sj-stock .sj-overline {font-size: 1.08cqw; margin-bottom: 1cqw}
+.sj-stock .sj-overline::before {display: none}
+.sj-stock .sj-overline span {margin-left: auto; font-family: var(--mono)}
+.sj-stock nav {
+  position: relative;
+  height: 31.2cqw;
+  overflow: auto;
+  pointer-events: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--ice) #000e2266;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+.sj-ui .sj-product {
+  width: 100%;
+  display: flex;
+  gap: 1cqw;
+  align-items: center;
+  height: 3.9cqw;
+  padding-inline: 1.2cqw 1.6cqw;
+  background: #091e356b;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.38cqw;
+  white-space: nowrap;
+}
+.sj-product .sj-icon {width: 1.05em}
+.sj-product small {margin-left: auto; font-size: 1.15cqw}
+.sj-product b {min-width: 8cqw; text-align: right; font-family: var(--mono)}
+.sj-product:not(.is-active) b {color: var(--gold)}
+.sj-details {display: flex; flex-direction: column; gap: 1.35cqw; padding-top: 2.4cqw}
+.sj-details h3 {
+  font-family: var(--display);
+  font-size: 2.55cqw;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+.sj-details p {font-size: 1.45cqw}
+.sj-details .sj-price, .sj-equipped {font-weight: 750; color: var(--gold)}
+.sj-details .sj-shop-help {color: var(--muted); border-top: 1px solid var(--line); padding-top: 1.65cqw; margin-top: 1.15cqw}
+.sj-map {top: 3.5cqw}
+.sj-map h2 {font-size: 3.4cqw}
+.sj-map > svg {
+  display: block;
+  margin: 1cqw auto;
+  width: 100%;
+  height: 34.5cqw;
+}
+.sj-map nav {position: absolute; top: 1cqw; right: 0; width: 13cqw}
+.sj-legend {display: flex; justify-content: center; gap: 3cqw; font-size: 1.3cqw}
+.sj-legend span:nth-child(2) {color: #ffce5b}
+.sj-legend span:nth-child(3) {color: #faacfc}
+.sj-legend span:nth-child(4) {color: #b39aff}
+.sj-ping {animation: sj-pulse .85s infinite alternate}
+@keyframes sj-pulse {to {opacity: .3}}
+
+.sj-loadout {
+  position: absolute;
+  right: 6.5cqw;
+  top: 7cqw;
+  width: 27.5cqw;
+  padding: 2.1cqw 2.4cqw 2.5cqw;
+  background: linear-gradient(118deg,#031427ec,#0b2037cf);
+  border-top: .15cqw solid #80dffc99;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.6cqw), calc(100% - 1.6cqw) 100%, 0 100%);
+}
+.sj-loadout .sj-overline {font-size: 1.12cqw; letter-spacing: .12em}
+.sj-loadout .sj-overline::before {display: none}
+.sj-loadout ul {list-style: none; padding: 0; margin: 1.4cqw 0}
+.sj-loadout li {display: flex; gap: .8cqw; align-items: center; font-size: 1.26cqw; margin-bottom: .55cqw}
+.sj-loadout .sj-icon {width: 1em; color: var(--ice)}
+.sj-parts {
+  display: flex;
+  justify-content: space-between;
+  color: #fce9b4;
+  border-top: 1px solid var(--line);
+  padding-top: 1.3cqw;
+  margin-top: 1.4cqw;
+  font-size: 1.28cqw;
+}
+.sj-parts b {font-family: var(--mono)}
+.sj-part-meter {display: flex; gap: .2cqw; margin-top: 1cqw; transform: skew(-13deg)}
+.sj-part-meter i {flex: 1; height: .8cqw; background: #55728a9e}
+.sj-part-meter .found {background: var(--gold)}
