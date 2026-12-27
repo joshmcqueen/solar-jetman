@@ -36,10 +36,41 @@
 .sj-ui button[aria-disabled] {cursor: default; opacity: .52}
 .sj-ui .sj-icon {width: 1.28em; height: 1.28em; flex: none; vertical-align: middle}
 .sj-ui .sj-screen {position: absolute; inset: 0; font-size: 1.45cqw}
-.sj-ui[data-mode=title] {
+.sj-ui:is([data-mode=title],[data-mode=loading]) {
   background: linear-gradient(90deg, #00091f66, #03112630 38%, transparent 60%),
               radial-gradient(ellipse at 9% 96%, #000818b8, transparent 58%);
 }
+.sj-loading {
+  position: absolute;
+  top: 33.5cqw;
+  left: 9.6cqw;
+  width: 35cqw;
+  text-shadow: 0 .15em .35em #000916;
+}
+.sj-loading-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  text-transform: uppercase;
+  font-size: 1.45cqw;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.sj-loading-label b {font: 700 2.1cqw/1 var(--mono); color: var(--gold); letter-spacing: 0}
+.sj-loading .sj-gauge {
+  --level: 0%;
+  margin-top: 1.05cqw;
+  width: 100%;
+  height: 1.2cqw;
+  background: #2e4b67;
+  mask: repeating-linear-gradient(to right, black 0 3.65%, transparent 3.65% 4%);
+}
+.sj-loading .sj-gauge::before {
+  background: linear-gradient(90deg, #ff9720, #ffd344 75%, #fff5a9);
+}
+.sj-loading-actions:not([hidden]) {display: flex; gap: .8cqw; margin-top: 2cqw}
+.sj-loading-actions .sj-option {justify-content: center; border: 1px solid var(--ice)}
+.sj-loading-actions .sj-option:is(:hover,:focus-visible) {color: var(--night); background: var(--gold)}
 .sj-logo {
   position: absolute;
   width: 45cqw;
@@ -264,7 +295,7 @@
 
 /* Menu screens sit over the renderer. The vignette is stronger on the left
    to leave the active planet, ship or cavern visible on the right. */
-.sj-ui:not(:is([data-mode=flight],[data-mode=title],[data-mode=landing],[data-mode=bonus],[data-mode=finale])) {
+.sj-ui:not(:is([data-mode=flight],[data-mode=title],[data-mode=loading],[data-mode=landing],[data-mode=bonus],[data-mode=finale])) {
   background: linear-gradient(95deg, #020c1df5, #041733e8 32%, #05162b96 57%, #00112a22 87%),
               linear-gradient(0deg, #000c1eda, transparent 22%);
 }

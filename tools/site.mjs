@@ -1,5 +1,5 @@
-// Stage only the production web assets in a fresh directory. Large audio files
-// remain separate so visitors can start playing before the whole game loads.
+// Stage only the production web assets. Separate audio files let browsers
+// cache individual tracks between visits.
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { bundle } from './build.mjs'

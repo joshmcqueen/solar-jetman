@@ -1,10 +1,11 @@
 import { chromium } from 'playwright'
-import { mkdir,readFile,writeFile } from 'node:fs/promises'
+import { mkdir,readdir,readFile,writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { serve } from './serve.mjs'
 const out='private/check'
+const version=JSON.parse(await readFile('package.json','utf8')).version.replace(/\.0$/,'')
 await mkdir(out,{recursive:true})
 const issues=[],requests=new Set()
 const server=await serve({port:0,test:true})
@@ -67,15 +68,38 @@ try {
     window.pad=null
     Object.defineProperty(navigator,'getGamepads',{value:()=>window.pad?.index===1?[null,window.pad]:[window.pad]})
   })
-  await p.goto(origin)
+  // Hold a late-game track to make sure the title waits for the full soundtrack.
+  const audioFiles=(await readdir('app/public/audio')).filter(f=>/\.(mp3|wav)$/.test(f)).map(f=>'/audio/'+f).sort()
+  const audioRequests=[]
+  p.on('request',req=>{
+    const path=new URL(req.url()).pathname
+    if(path.startsWith('/audio/'))audioRequests.push(path)
+  })
+  const track='**/audio/shishkebab.mp3'
+  const release=Promise.withResolvers()
+  await p.route(track,async route=>{await release.promise;await route.continue()},{times:1})
+  await Promise.all([p.waitForRequest(track),p.goto(origin)])
+  await p.waitForFunction(()=>{
+    const value=Number(document.querySelector('#loading [role="progressbar"]')?.getAttribute('aria-valuenow'))
+    return value>0&&value<100
+  })
+  await screenshot(p,'loading')
+  assert.equal(await p.locator('#overlay[data-mode="title"]').count(),0)
+  assert.equal(await p.evaluate(()=>typeof window.testGame),'undefined')
+  await p.keyboard.press('Enter')
+  release.resolve()
   await mode(p,'title')
+  assert.equal(await p.locator('#loading').count(),0)
+  assert.deepEqual(audioRequests.sort(),audioFiles)
+  assert.equal(await p.evaluate(()=>testAudio.bank.size),audioFiles.length)
+  assert.ok(await p.evaluate(()=>!testAudio.context && testAudio.bank.get('beep.wav') instanceof AudioBuffer))
   await screenshot(p,'title')
-  assert.equal(await p.locator('.sj-version').innerText(),'v1.1')
+  assert.equal(await p.locator('.sj-version').innerText(),'v'+version)
   const about=p.getByRole('button',{name:'About',exact:true})
   await about.click()
   await mode(p,'about')
   const note=await p.locator('.sj-about').textContent()
-  for(const text of ['Version 1.1','underrated','NES','OpenAI Astra 6.3','Enjoy rediscovering it!','Josh McQueen'])assert.ok(note.includes(text))
+  for(const text of ['Version '+version,'underrated','NES','OpenAI Astra 6.3','Enjoy rediscovering it!','Josh McQueen'])assert.ok(note.includes(text))
   await p.locator('.sj-about').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)))
   await screenshot(p,'about')
   await press(p,'Escape')
@@ -185,7 +209,29 @@ try {
   await screenshot(p,'boss')
   await p.evaluate(()=>{testGame.s.mode='ending';testGame.frame=200})
   await screenshot(p,'ending')
+  assert.equal(audioRequests.length,audioFiles.length,'Gameplay must reuse preloaded audio')
   await p.close()
+
+  // A truncated response should leave the other clips cached and offer a way forward.
+  const retry=await browser.newPage({viewport:{width:960,height:540}})
+  monitor(retry,false)
+  const downloads=[]
+  retry.on('request',req=>{if(req.url().includes('/audio/'))downloads.push(new URL(req.url()).pathname)})
+  const truncate=route=>route.fulfill({body:'partial'})
+  await retry.route('**/audio/shot.wav',truncate,{times:1})
+  await retry.goto(origin)
+  await retry.getByRole('button',{name:'Retry'}).waitFor()
+  await screenshot(retry,'loading-retry')
+  assert.deepEqual(downloads.sort(),audioFiles)
+  await retry.getByRole('button',{name:'Retry'}).click()
+  await mode(retry,'title')
+  assert.deepEqual(downloads,[...audioFiles,'/audio/shot.wav'])
+  await retry.route('**/audio/shot.wav',truncate,{times:1})
+  await retry.reload()
+  await retry.getByRole('button',{name:'Play anyway'}).click()
+  await mode(retry,'title')
+  assert.equal(await retry.evaluate(()=>testAudio.bank.size),audioFiles.length-1)
+  await retry.close()
 
   // Exercise the actual render loop, including draws between physics ticks.
   // Use a synthetic 120 Hz clock so this works even on a 60 Hz display.
@@ -202,6 +248,7 @@ try {
     }
   })
   await tow.goto(origin)
+  await tow.waitForFunction(()=>window.testGame && window.testDisplay,null,{polling:25})
   const route=JSON.parse(await readFile('tests/replays/preludon.json','utf8'))
   const result=await tow.evaluate(route=>{
     const g=testGame,d=testDisplay,inputs=[]

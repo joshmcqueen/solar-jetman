@@ -1,5 +1,6 @@
 import type { GameState, Mode } from './types'
 import type { MenuItem, MenuView } from './menu-types'
+import type { AudioEngine } from './audio'
 import { canEquip, gear, stock } from './economy'
 import { displayWarps } from './warps'
 import './ui.css'
@@ -308,6 +309,40 @@ function gauge(el: HTMLElement | undefined, value: number) {
 }
 function text(node: HTMLElement | null, value: string) {
   if (node && node.textContent !== value) node.textContent = value
+}
+
+export async function loadGame(sound: AudioEngine) {
+  const loading = document.getElementById('loading')!
+  loading.insertAdjacentHTML('afterbegin', logo)
+  const label = loading.querySelector<HTMLElement>('[role=status]')!
+  const bar = loading.querySelector<HTMLElement>('[role=progressbar]')!
+  const percent = loading.querySelector('b')!
+  const actions = loading.querySelector<HTMLElement>('.sj-loading-actions')!
+  const [retry, play] = actions.querySelectorAll('button')
+  function update(value: number) {
+    if (bar.getAttribute('aria-valuenow') === String(value)) return
+    bar.setAttribute('aria-valuenow', String(value))
+    bar.style.setProperty('--level', value + '%')
+    percent.textContent = value + '%'
+  }
+  while (true) {
+    label.textContent = 'Loading audio'
+    const ready = await sound.prepare(fraction => update(Math.min(99, Math.floor(fraction * 100))))
+    if (ready) break
+    label.textContent = 'Some audio failed to load'
+    actions.hidden = false
+    retry.focus()
+    const again = await new Promise<boolean>(resolve => {
+      retry.onclick = () => resolve(true)
+      play.onclick = () => resolve(false)
+    })
+    if (!again) return
+    actions.hidden = true
+  }
+  update(100)
+  label.textContent = 'Ready'
+  // Show completion briefly, even on a cached or offline launch.
+  await new Promise(resolve => setTimeout(resolve, 200))
 }
 
 export class UI {

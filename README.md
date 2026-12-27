@@ -1,6 +1,6 @@
-# Solar Jetman • Hunt for the Golden Warpship • Version 1.1
+# Solar Jetman • Hunt for the Golden Warpship • Version 1.2
 
-Open **index.html** in the playable folder with a desktop browser that supports WebGL 2. Select **Play**. Press Enter to advance the briefing or skip a sequence. The game and audio work offline. Click once or press a key to enable sound if you start with a controller.
+Open **index.html** in the playable folder with a desktop browser that supports WebGL 2. The game prepares the graphics and loads all music and sound effects before showing the menu. Select **Play**. Press Enter to advance the briefing or skip a sequence. The game and audio work offline. Click once or press a key to enable sound if you start with a controller.
 
 ## Controls
 

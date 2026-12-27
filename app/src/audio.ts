@@ -1,4 +1,5 @@
 import type { GameEvent, GameState } from './types'
+import { preloadAudio } from './preload'
 
 // Loop boundaries in seconds, measured while converting the supplied audio.
 // Parts of one track start together and may have independent loop periods.
@@ -77,23 +78,9 @@ function musicFor(s: GameState, current: number) {
   }
 }
 
-async function readAsset(path: string): Promise<ArrayBuffer> {
-  const assets = (globalThis as typeof globalThis & { __audio?: Record<string, string> }).__audio
-  if (assets) {
-    const data = assets[path]
-    if (!data) throw new Error('Missing embedded cue ' + path)
-    const bytes = atob(data)
-    const result = new Uint8Array(bytes.length)
-    for (let i = 0; i < bytes.length; ++i) result[i] = bytes.charCodeAt(i)
-    return result.buffer
-  }
-  const response = await fetch('./' + path)
-  if (!response.ok) throw new Error('Cannot load ' + path)
-  return response.arrayBuffer()
-}
-
-/** Instantiated on page load, but creates no audio context until a gesture. */
+/** Playback still requires a user gesture, even with the audio ready. */
 export class AudioEngine {
+  private bank = new Map<string, ArrayBuffer | AudioBuffer>()
   private context?: AudioContext
   private master!: GainNode
   private music!: GainNode
@@ -108,6 +95,10 @@ export class AudioEngine {
   private last = new Map<Effect, number>()
   private previous?: GameState['mode']
   private pilot = false
+
+  prepare(progress: (fraction: number) => void) {
+    return preloadAudio(this.bank, progress)
+  }
 
   unlock() {
     if (!this.context) {
@@ -137,7 +128,10 @@ export class AudioEngine {
   }
 
   private async decode(file: string) {
-    return this.context!.decodeAudioData(await readAsset('audio/' + file))
+    const clip = this.bank.get(file)
+    if (!clip) throw new Error('Missing audio ' + file)
+    // decodeAudioData takes ownership of the input. Preserve the original for revisits.
+    return clip instanceof ArrayBuffer ? this.context!.decodeAudioData(clip.slice(0)) : clip
   }
 
   private load(id: number) {

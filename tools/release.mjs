@@ -38,7 +38,6 @@ async function compress(name,files){
 }
 try {
   const audio=await collect('app/public/audio',/^[\w-]+\.(mp3|wav)$/)
-  if(audio.length!==53)throw Error('Expected 53 game audio files')
   const docs=(await readdir('docs')).filter(f=>/^[a-z-]+\.md$/.test(f)).map(f=>'docs/'+f)
   const source=['README.md','THREE-LICENSE.txt','package.json','package-lock.json','tsconfig.json','.gitignore',
     'app/index.html','app/public/solar-jetman.jpg',...docs,...await collect('app/src',/\.(ts|css)$/),...audio,

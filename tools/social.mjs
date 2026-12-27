@@ -4,7 +4,7 @@ import { chromium } from 'playwright'
 import { bundle } from './build.mjs'
 import { writeFile } from 'node:fs/promises'
 
-const pageHTML=(await bundle({test:true})).get('/index.html').toString()
+const pageHTML=(await bundle({test:true,offline:true})).get('/index.html').toString()
 const browser=await chromium.launch({channel:'chromium',args:process.platform==='darwin'?['--enable-gpu','--use-angle=metal']:['--enable-unsafe-swiftshader']})
 try {
   const page=await browser.newPage({viewport:{width:1920,height:1080}})
@@ -13,6 +13,7 @@ try {
     window.requestAnimationFrame=fn=>{window.drawFrame=fn}
   })
   await page.setContent(pageHTML)
+  await page.waitForFunction(()=>typeof window.drawFrame==='function' && !!window.testDisplay,null,{polling:25})
   await page.evaluate(()=>{
     drawFrame(performance.now())
     const d=testDisplay

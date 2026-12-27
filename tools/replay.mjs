@@ -38,6 +38,7 @@ try {
     }
   })
   await page.goto(pathToFileURL(resolve('dist/index.html')).href)
+  await page.waitForFunction(()=>document.querySelector('#overlay')?.dataset.mode==='title',null,{polling:25})
   const route=process.argv.includes('--campaign')?['preludon','mexomorf','03','04','05','06','07','08','09','10','11','12','victory']:
     process.argv.includes('--shortcut')?['shortcut','victory']:['preludon']
   const commands=async name=>JSON.parse(await readFile('tests/replays/'+name+'.json','utf8'))

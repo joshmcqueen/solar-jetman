@@ -14,14 +14,26 @@ body{min-height:100dvh;display:grid;place-items:center;user-select:none;-webkit-
 #game{position:relative;width:min(100vw,177.777778dvh);aspect-ratio:16/9;overflow:hidden;background:#050d18;container-type:inline-size;isolation:isolate}
 #space,#overlay{display:block;position:absolute;inset:0;width:100%;height:100%}
 #overlay{container-type:inline-size}
-#loading{position:absolute;inset:0;display:grid;place-items:center;letter-spacing:.14em}
 </style>
 <!-- styles -->
 </head>
 <body>
 <main id="game" aria-label="Solar Jetman">
 <canvas id="space"></canvas>
-<div id="overlay"><div id="loading">Launching Solar Jetman…</div></div>
+<div id="overlay" class="sj-ui" data-mode="loading">
+  <div id="loading">
+    <div class="sj-loading">
+      <div class="sj-loading-label">
+        <span role="status">Loading game</span><b aria-hidden="true">0%</b>
+      </div>
+      <div class="sj-gauge" role="progressbar" aria-label="Loading Solar Jetman" aria-valuenow="0"></div>
+      <div class="sj-loading-actions" hidden>
+        <button class="sj-option">Retry</button>
+        <button class="sj-option">Play anyway</button>
+      </div>
+    </div>
+  </div>
+</div>
 </main>
 <!-- audio -->
 <!-- script -->

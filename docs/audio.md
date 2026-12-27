@@ -2,7 +2,9 @@
 
 The game uses 35 MP3 files for 32 music cues and 18 PCM WAV effects. All 53 files come from isolated playback of the supplied US cartridge during development. They total 36,641,032 bytes. The game needs only the converted audio in `app/public/audio`. The standalone build embeds those files, while the development server serves them from its asset table.
 
-Playback begins on keyboard or pointer input. A gamepad also requests playback, though a browser may require an initial key press or click. Use **Sound** on the title or pause menu to toggle all audio. Pausing freezes the music and clears active effects. The flight track loads during landing, and skipping a scene prevents its pending music from playing over the next one.
+The loading screen measures bytes as the game reads all 53 files into memory. The game decodes effects and short music cues before showing the menu on browsers with offline audio decoding. Longer tracks stay compressed until needed. For instance, landing starts decoding the planet music from memory. **Retry** reloads only missing files. **Play anyway** uses the available sounds.
+
+Playback begins on keyboard or pointer input. A gamepad also requests playback, though a browser may require an initial key press or click. Use **Sound** on the title or pause menu to toggle all audio. Pausing freezes the music and clears active effects. Skipping a scene prevents its pending music from playing over the next one.
 
 ## Music
 
