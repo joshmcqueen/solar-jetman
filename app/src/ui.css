@@ -79,13 +79,13 @@
 .sj-title-options {
   position: absolute;
   left: 8.7cqw;
-  top: 28.55cqw;
+  top: 27.55cqw;
   display: grid;
-  gap: .3cqw;
+  gap: .18cqw;
 }
 .sj-ui .sj-title-btn {
   position: relative;
-  height: 4.55cqw;
+  height: 4.05cqw;
   width: 25.5cqw;
   display: flex;
   align-items: center;
@@ -121,6 +121,15 @@
   height: 100%;
   transform: skew(-13deg);
   background: repeating-linear-gradient(90deg, #9d4f162e 0 .5cqw, transparent .5cqw .9cqw);
+}
+.sj-version {
+  position: absolute;
+  bottom: 4.5cqw;
+  right: 8.1cqw;
+  transform: translateY(50%);
+  color: #bdd7e8;
+  font: 600 1.15cqw/1 var(--mono);
+  text-shadow: 0 .1em .3em #000;
 }
 .sj-ui .sj-sound {
   position: absolute;
@@ -171,29 +180,31 @@
   .sj-ui * {animation: none !important; transition: none !important}
 }
 
-/* The instrument panel occupies the corners only. The cable and cargo pass
-   behind the transparent space between the two readouts. */
+/* Keep the tow path clear. Only the upper corners are shaded. Notices wrap
+   in the gap between instruments without moving the gauges or stage hints. */
 .sj-rack {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  display: flex;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template:
+    "gauges notice score" 5.5cqw
+    "bonus  .      steer" auto / 32cqw minmax(0, 1fr) 30cqw;
   align-items: center;
-  justify-content: space-between;
-  padding: 5.8cqw 3.3cqw 2.5cqw;
-  text-transform: uppercase;
-  letter-spacing: .14em;
-  background: linear-gradient(transparent, #000d1beb);
+  gap: .75cqw 1.4cqw;
+  padding: 1.35cqw 2.6cqw 3.75cqw;
+  background:
+    radial-gradient(ellipse 46cqw 11cqw at top left, #000d1beb, #000d1b99 73%, transparent),
+    radial-gradient(ellipse 42cqw 11cqw at top right, #000d1beb, #000d1b99 73%, transparent);
   text-shadow: 0 1px 4px #05101b;
 }
-.sj-rack span {
+.sj-readings span, .sj-score span {
+  text-transform: uppercase;
   font-size: 1.48cqw;
   line-height: 1;
   letter-spacing: .13em;
   font-weight: 750;
 }
-.sj-readings {width: 32cqw; display: grid; gap: 1.1cqw}
+.sj-readings {grid-area: gauges; display: grid; gap: 1.1cqw}
 .sj-readings > div {display: flex; justify-content: space-between; align-items: center}
 .sj-gauge {
   display: block;
@@ -214,14 +225,13 @@
 .sj-weapon::before {background: linear-gradient(90deg, #f4802c, #ffdb86)}
 .sj-ui[data-mode=finale] .sj-gauge {mask: repeating-linear-gradient(to right, black 0 23%, transparent 23% 25%)}
 .sj-right, .sj-pilots {display: flex; align-items: center}
+.sj-right {grid-area: score; justify-self: end}
 .sj-pilots {font: bold 2.55cqw system-ui, sans-serif; letter-spacing: .02em; gap: 1cqw; white-space: nowrap}
 .sj-pilots .sj-icon {width: 3.45cqw; height: 3.45cqw}
 .sj-score {display: grid; text-align: right; padding-left: 2.4cqw; border-left: 1px solid #afcadd66; margin-left: 2.4cqw; gap: .25cqw}
 .sj-score span {color: #a5e1ed}
 .sj-score b {font: 700 3.05cqw/1.07 var(--mono); letter-spacing: .055em}
 .sj-notice, .sj-bonus, .sj-steer {
-  position: absolute;
-  top: 2.1cqw;
   text-align: center;
   font-size: 1.3cqw;
   letter-spacing: .035em;
@@ -233,19 +243,20 @@
   white-space: pre;
 }
 .sj-notice {
-  font-size: 1.55cqw;
-  left: 50%;
-  transform: translateX(-50%);
+  grid-area: notice;
+  justify-self: center;
+  font-size: 1.48cqw;
+  line-height: 1.25;
+  padding: .55cqw 1.6cqw;
   animation: sj-arrive .24s ease-out;
   white-space: normal;
-  width: max-content;
-  max-width: 74cqw;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
-.sj-bonus {left: 2.4cqw}
+.sj-bonus {grid-area: bonus; justify-self: start}
 .sj-bonus span {color: var(--ice); margin-right: 1.3cqw; text-transform: uppercase; letter-spacing: .12em}
 .sj-bonus b {font-family: var(--mono)}
-.sj-steer {right: 2.4cqw; color: #fff0cf; border-color: var(--gold)}
-.sj-ui:is([data-mode=bonus],[data-mode=finale]) .sj-notice {top: 7cqw}
+.sj-steer {grid-area: steer; justify-self: end; color: #fff0cf; border-color: var(--gold)}
 @keyframes sj-arrive {
   from {opacity: 0; translate: 0 .45cqw}
   to {opacity: 1; translate: 0}
@@ -315,6 +326,19 @@
   animation: sj-arrive .3s ease-out;
 }
 .sj-standard p {max-width: 38cqw}
+.sj-ui .sj-about {gap: 1.85cqw}
+.sj-about h2 {font-size: 3.68cqw}
+.sj-about p {max-width: 40cqw; font-size: 1.72cqw; line-height: 1.48}
+.sj-about p strong {color: var(--ice); white-space: nowrap}
+.sj-signature {
+  display: block;
+  margin-top: .55cqw;
+  color: var(--gold);
+  font-size: 1.95cqw;
+  font-weight: 800;
+  font-style: italic;
+}
+.sj-about .sj-options {margin-top: .75cqw; width: 15cqw}
 .sj-objective {
   border-left: .22cqw solid var(--gold);
   font-size: 1.45cqw;

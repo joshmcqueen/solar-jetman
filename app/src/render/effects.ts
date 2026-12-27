@@ -2,6 +2,7 @@ import * as T from 'three'
 import type { Cargo, GameEvent, GameState, Level } from '../types'
 import { gravity } from '../flight'
 import { Enemies } from './enemies'
+import type { Frame } from './motion'
 
 const TAU=Math.PI*2, GOLD=0xffb635, HOT=0xff6325, ICE=0x6ceaff, WHITE=0xfff7db
 
@@ -247,7 +248,18 @@ export class Effects {
         this.burst(x,y,ICE,12,61,0)
         break
       case 'damage': case 'impact': {
-        const tint=s.player.shield?ICE:GOLD
+        const hit=s.player.impact
+        if(hit?.shield && s.player.shield){
+          // Let the field carry the impact, with sparks at the point of contact.
+          this.burst(x+12*Math.sin(hit.angle),y-12*Math.cos(hit.angle),ICE,9,43)
+          break
+        }
+        const wall=e.type==='impact'&&v>0
+        const tint=s.player.shield?ICE:wall?HOT:GOLD
+        if(wall){
+          this.spawn(GLINT,x,y,WHITE,12,.12,1.5)
+          this.spawn(HALO,x,y,GOLD,18,.17,.86)
+        }
         this.burst(x,y,tint,8+Math.min(9,Math.max(0,v)),61)
         this.spawn(HALO,x,y,tint,15,0.14,0.52)
         break
@@ -283,9 +295,6 @@ export class Effects {
         }
         this.spawn(HALO,x,y,ICE,13,0.21,0.55)
         break
-      case 'shield':
-        if(v===1) this.spawn(RING,x,y,ICE,18,0.24,0.65)
-        break
       case 'warp': case 'deliver': case 'dock': case 'pickup': case 'launch':
         this.burst(x,y,e.type==='deliver'?GOLD:ICE,21,64,0)
         this.spawn(RING,x,y,ICE,29,0.4,0.76)
@@ -319,13 +328,14 @@ export class Effects {
     }
   }
 
-  private drawCable(s:GameState,t:number,wrap:(x:number)=>number) {
+  private drawCable(s:Frame,t:number,wrap:(x:number)=>number) {
     const p=s.player
     const load=p.tow==null?undefined:s.cargo.find(c=>c.id===p.tow&&!c.delivered)
     this.terminal.visible=this.cable.visible=!!load
     if(!load) return
     const x=wrap(p.x), y=p.y
-    const endX=wrap(load.x),endY=load.y-eyelet(load)
+    const lean=load.lean??0,height=eyelet(load)
+    const endX=wrap(load.x-height*Math.sin(lean)),endY=load.y-height*Math.cos(lean)
     const dx=endX-x,dy=endY-y,len=Math.hypot(dx,dy)
     if(len<0.1 || len>100) {
       this.terminal.visible=this.cable.visible=false
@@ -388,7 +398,7 @@ export class Effects {
     }
   }
 
-  update(s:GameState,events:GameEvent[],time:number) {
+  update(s:Frame,events:GameEvent[],time:number) {
     this.group.visible=!['landing','dock','depart','equipment'].includes(s.mode)
     if(!this.group.visible) return
     if(this.previousLevel!==s.level || s.tick<this.tick) {

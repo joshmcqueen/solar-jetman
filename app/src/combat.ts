@@ -1,4 +1,5 @@
 import { awardPoints } from './economy'
+import { LIMPET_RECOVERY, limpetPose } from './limpet'
 import { event, has } from './types'
 import type { Enemy, EnemyKind, EnemySpawn, GameState, Input, Point, Shot, Weapon } from './types'
 
@@ -144,6 +145,9 @@ function active(s:GameState, e:Enemy) {
   const origin = e.variant && e.variant>=35 && e.variant<=66 ? e.home : e
   return !e.dead && inWindow(s,origin,s.level.activation ?? 64)
 }
+function armoredLimpet(e:Enemy) {
+  return e.kind==='turret' && !limpetPose(e).vulnerable
+}
 function kill(s:GameState, e:Enemy) {
   if (e.dead || spawner(e)) return
   e.dead = true
@@ -154,7 +158,7 @@ function kill(s:GameState, e:Enemy) {
 }
 function detonate(s:GameState, origin:Point, smart:boolean) {
   for (const e of s.enemies) {
-    if (!active(s,e) || e.variant===95) continue
+    if (!active(s,e) || e.variant===95 || armoredLimpet(e)) continue
     if (smart || nearby(s,e,origin,64)) kill(s,e)
   }
   if (smart) for (const q of s.shots) {
@@ -270,6 +274,7 @@ function impact(s:GameState, at:Point, heavy:number) {
     event(s,'damage',p,{value:loss})
   } else event(s,'hit',at,{kind:'shield'})
   const angle = aim(s,at,p)
+  if (p.shield) p.impact={tick:s.tick,shield:true,angle:angle+Math.PI}
   p.vx += Math.sin(angle)*.5
   p.vy -= Math.cos(angle)*.5
 }
@@ -302,7 +307,7 @@ function refill(s:GameState, q:Shot) {
 function ricochet(e:Enemy, q:Shot) {
   // Retracted Limpets and shuttered Crystal Snappers deflect fire.
   const v = e.variant
-  if (e.kind==='turret') return e.cooldown>38 || e.timer<0
+  if (armoredLimpet(e)) return true
   if (v===94) return e.cooldown>32
   if (v===18 || v===23 || v===24 || v===71) return (q.vx<0)===(v===71)
   if (v===33) return (q.vx<0)!==(e.vx<0)
@@ -314,7 +319,16 @@ function strike(s:GameState, e:Enemy, q:Shot) {
   const bounce = ricochet(e,q)
   event(s,'hit',q,{kind:bounce?'armor':e.kind,id:e.id})
   if (bounce) {
-    if (Math.abs(dx(s,e,q)) > Math.abs(q.y-e.y)) q.vx *= -1
+    if (e.kind==='turret') {
+      // A wide mount can catch a vertical shot far from its center. Reflect
+      // off the face it crossed, reversing both axes at a corner or if the
+      // muzzle was already inside the casing.
+      const crossedX=!touches(s,e,{x:q.x-q.vx,y:e.y},2,2)
+      const crossedY=!touches(s,e,{x:e.x,y:q.y-q.vy},2,2)
+      if (crossedX || !crossedY) q.vx *= -1
+      if (crossedY || !crossedX) q.vy *= -1
+      q.deflectedBy=e.id
+    } else if (Math.abs(dx(s,e,q)) > Math.abs(q.y-e.y)) q.vx *= -1
     else q.vy *= -1
     if (q.kind!=='star' && q.kind!=='multi') q.ttl = Math.min(q.ttl,32)
     q.target=undefined
@@ -354,6 +368,12 @@ function shots(s:GameState) {
     } else {
       refill(s,q)
       for (const e of s.enemies) {
+        // A slow round can overlap a shell for several ticks, even after
+        // it opens. Only a fresh approach can hit the same mount again.
+        if (q.deflectedBy===e.id) {
+          if (!touches(s,e,q,2,2)) q.deflectedBy=undefined
+          continue
+        }
         if (e.dead || spawner(e) || !touches(s,e,q,2,2) || !active(s,e)) continue
         // Skip a reflected round until it clears the casing.
         if (q.kind==='bullet' && q.ttl<=32 && q.vx*dx(s,e,q)+q.vy*(q.y-e.y)>0) continue
@@ -426,7 +446,7 @@ function groundCannon(s:GameState, e:Enemy, v:number) {
     const bore=cannon(v)
     shoot(s,e,e.angle,Math.hypot(bore.vx,bore.vy),false,bore)
   } else shoot(s,e,e.angle,1)
-  e.timer=-32
+  e.timer=-LIMPET_RECOVERY
   e.cooldown = 82 + 2*(variation(e)%48)
 }
 
@@ -589,6 +609,7 @@ function contact(s:GameState,e:Enemy) {
   const heavy = v>=35 && v<=50 ? 32 :
     e.kind==='guardian' || (v>=51 && v<=70) ? 8 : 0
   impact(s,e,heavy)
+  if (armoredLimpet(e)) return
   if (v===103 || (v>=79 && v<=88)) kill(s,e)
   else if (!(v>=19 && v<=24) && v!==18 && v!==71 && v!==94) {
     if (--e.hp<=0) kill(s,e)

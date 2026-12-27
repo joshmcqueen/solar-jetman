@@ -28,6 +28,9 @@ const biomes = [
 const warpship = [0x51465d, 0x7f423a, 0, 0, 0xd69064, 0xff5f2c, 0x14101c, 0xf4c07e, 0, -.24]
 const cyberzone = [0, 0, 0, 0, 0, 0, 0x06121c, 0x45eaff, 0, 0]
 const size = 128
+const margin = 25 // rocks and plants can extend beyond their tile
+const lookahead = 24
+const cacheLimit = 46
 const seedFor = (x: number, y: number) => Math.imul(7253 + x, 0x3b543295) ^ Math.imul(y + 1691, 0x6a54c011)
 function stream(seed: number) {
   return () => {
@@ -226,6 +229,14 @@ export class Terrain {
     return group
   }
 
+  private load(i: number, j: number, offset: number, key: number) {
+    const mesh = this.make(i * size, j * size, this.seams.get(i + j * 1024) ?? [])
+    mesh.position.x = offset
+    const cell = { mesh, last: this.frame }
+    this.cache.set(key, cell)
+    return cell
+  }
+
   update(s: GameState, time: number) {
     this.time.value = time
     const p = s.player, {x, y} = s.camera
@@ -234,33 +245,55 @@ export class Terrain {
     const { width, height, wrap } = this.level
     const tick = ++this.frame
     for (const { mesh } of this.cache.values()) mesh.visible = false
-    // Only batch nearby strata. Big planets can span thousands of screenfuls.
+    // Crossing a tile boundary used to build a whole row of rocks in one
+    // frame. Stage the nearest missing tile just outside the visible margin.
+    // Jumps and room changes still build everything in view immediately.
+    const top = y - HEIGHT / 2 - margin, bottom = y + HEIGHT / 2 + margin
+    let next: { i: number; j: number; offset: number; key: number; gap: number } | undefined
+    let built = false
     for (const offset of wrap ? [-width, 0, width] : [0]) {
       // Short vaults occupy less than the widescreen viewport. Continue their
       // solid sidewalls to the frame edges, with no change to playable area.
       const pad = !wrap && width < WIDTH ? 1 : 0
-      const first = Math.max(-pad, Math.floor((x - offset - WIDTH / 2 - 25) / size))
-      const last = Math.min(Math.ceil(width / size) - 1 + pad, Math.floor((x - offset + WIDTH / 2 + 25) / size))
-      const top = Math.max(0, Math.floor((y - HEIGHT / 2 - 25) / size))
-      const bottom = Math.min(Math.ceil(height / size) - 1, Math.floor((y + HEIGHT / 2 + 25) / size))
-      for (let j = top; j <= bottom; ++j) for (let i = first; i <= last; ++i) {
-        const slot = i + j * 1024
-        const key = slot + offset * 1048576
+      const left = x - offset - WIDTH / 2 - margin, right = x - offset + WIDTH / 2 + margin
+      const first = Math.max(-pad, Math.floor((left - lookahead) / size))
+      const last = Math.min(Math.ceil(width / size) - 1 + pad, Math.floor((right + lookahead) / size))
+      const from = Math.max(0, Math.floor((top - lookahead) / size))
+      const to = Math.min(Math.ceil(height / size) - 1, Math.floor((bottom + lookahead) / size))
+      for (let j = from; j <= to; ++j) for (let i = first; i <= last; ++i) {
+        const key = i + j * 1024 + offset * 1048576
+        const u = i * size, v = j * size
+        const visible = u + size > left && u <= right && v + size > top && v <= bottom
         let cell = this.cache.get(key)
+        if (!cell && !visible) {
+          const gap = Math.max(left - u - size, u - right, top - v - size, v - bottom)
+          if (!next || gap < next.gap) next = { i, j, offset, key, gap }
+          continue
+        }
         if (!cell) {
-          const mesh = this.make(i * size, j * size, this.seams.get(slot) ?? [])
-          mesh.position.x = offset
-          this.cache.set(key, cell = { mesh, last: tick })
+          cell = this.load(i, j, offset, key)
+          built = true
         }
         cell.last = tick
-        cell.mesh.visible = true
+        cell.mesh.visible = visible
       }
     }
-    if (this.cache.size > 46) {
-      for (const [key, {mesh, last}] of this.cache) if (last + 45 < tick) {
-        disposeGeometry(mesh)
-        this.cache.delete(key)
+    if (next && !built) {
+      const { mesh } = this.load(next.i, next.j, next.offset, next.key)
+      mesh.visible = false
+      // Three otherwise computes these together on first visibility.
+      mesh.traverse(o => { if (o instanceof T.Mesh) o.geometry.computeBoundingSphere() })
+    }
+    // Evict only the oldest excess tiles, avoiding a burst of disposals.
+    while (this.cache.size > cacheLimit) {
+      let oldest = tick, evict: number | undefined
+      for (const [key, cell] of this.cache) if (cell.last < oldest) {
+        oldest = cell.last
+        evict = key
       }
+      if (evict === undefined) break
+      disposeGeometry(this.cache.get(evict)!.mesh)
+      this.cache.delete(evict)
     }
   }
 

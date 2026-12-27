@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { combat, createEnemy, WEAPON_REFILL } from '../app/src/combat'
 import { newProgress } from '../app/src/economy'
 import { levels } from '../app/src/levels'
+import { limpetPose } from '../app/src/limpet'
 import { idle, type EnemySpawn, type GameState, type Input, type Shot } from '../app/src/types'
 
 function room(...spawns: EnemySpawn[]): GameState {
@@ -153,6 +154,105 @@ test('Closed Limpets reflect a round, an exposed one falls to a single hit',()=>
   }
 })
 
+test('Limpet opens for eight frames, exposes its bore, then retracts on the shot',()=>{
+  const s=room({kind:'turret',variant:1,x:512,y:464})
+  const e=s.enemies[0]
+  e.cooldown=47
+  assert.deepEqual(limpetPose(e),{open:0,vulnerable:false})
+  let previous=0
+  for(let i=0;i<8;i++) {
+    run(s)
+    const pose=limpetPose(e)
+    assert.ok(pose.open>previous && pose.open<1 && !pose.vulnerable)
+    previous=pose.open
+  }
+  for(let i=0;i<38;i++) {
+    run(s)
+    assert.deepEqual(limpetPose(e),{open:1,vulnerable:true})
+  }
+  assert.equal(s.shots.length,0)
+  previous=1
+  for(let i=0;i<12;i++) {
+    run(s)
+    assert.equal(s.shots.length,1)
+    const pose=limpetPose(e)
+    assert.ok(pose.open<previous && pose.open>0 && !pose.vulnerable)
+    previous=pose.open
+  }
+  run(s)
+  assert.deepEqual(limpetPose(e),{open:0,vulnerable:false})
+})
+
+test('All 16 Limpet mounts deflect even piercing rounds until open and again on the firing tick',()=>{
+  for(let variant=1;variant<=16;variant++) {
+    for(const kind of ['bullet','homing','multi','star','shard','timed'] as const) {
+      // One tick advances the mount before testing the incoming projectile.
+      for(const [cooldown,exposed] of [[90,false],[40,false],[39,true],[2,true],[1,false]] as const) {
+        const s=room({kind:'turret',variant,x:512,y:464})
+        const e=s.enemies[0]
+        e.cooldown=cooldown
+        const q:Shot={...projectile(512,471),kind,owner:'player',age:1,vy:-1,damage:255}
+        s.shots.push(q)
+        run(s)
+        assert.equal(e.dead,exposed,`${variant} ${kind} ${cooldown}`)
+        assert.equal(s.progress.score,exposed?1005:1000)
+        if(!exposed) {
+          assert.equal(e.hp,3)
+          assert.equal(e.flash,0)
+          assert.equal(q.vy,1)
+          assert.ok(s.events.some(ev=>ev.type==='hit' && ev.kind==='armor'))
+        }
+      }
+    }
+  }
+})
+
+test('An off-center missile ricochets away once instead of sliding through the opening shell',()=>{
+  for(const weapon of ['homing','multi'] as const) {
+    const s=room({kind:'turret',variant:2,x:520,y:477})
+    s.enemies[0].cooldown=50
+    s.progress.weapon=weapon
+    run(s,1,special)
+    run(s,12)
+    assert.ok(limpetPose(s.enemies[0]).vulnerable)
+    assert.equal(s.enemies[0].hp,3)
+    assert.equal(s.events.filter(e=>e.kind==='armor').length,1)
+    assert.ok(s.shots[0].vy>0 && s.shots[0].y>484)
+  }
+})
+
+test('A slow star overlapping a closed shell must clear it before it can hit again',()=>{
+  const s=room({kind:'turret',variant:2,x:512,y:477})
+  const e=s.enemies[0]
+  e.cooldown=40
+  const star:Shot={...projectile(512,483),owner:'player',kind:'star',vy:-.15625}
+  // Fill the remaining launch slots to isolate the star from its own shards.
+  s.shots=[star,...[540,560,580].map(x=>({...projectile(x),owner:'player' as const,kind:'bullet' as const}))]
+  run(s,9)
+  assert.ok(star.y>484 && star.vy>0)
+  assert.equal(s.events.filter(e=>e.kind==='armor').length,1)
+  assert.equal(e.hp,3)
+  star.vy=-star.vy
+  run(s,3)
+  assert.ok(e.dead)
+})
+
+test('An armored Limpet still knocks the pod away but takes no ramming damage',()=>{
+  for(const shield of [false,true]) {
+    const s=room({kind:'turret',variant:2,x:512,y:508})
+    s.player.shield=shield
+    run(s,4)
+    assert.ok(s.player.vy>0)
+    assert.equal(s.player.fuel,shield?224:160)
+    assert.equal(s.enemies[0].hp,3)
+    assert.equal(s.progress.score,1000)
+    s.enemies[0].cooldown=20
+    s.player.invulnerable=0
+    run(s)
+    assert.equal(s.enemies[0].hp,2)
+  }
+})
+
 test('Shields absorb enemy shots at a fuel cost and post-hit immunity ignores them',()=>{
   for (const state of ['unshielded','shielded','immune']) {
     const s=room()
@@ -165,14 +265,27 @@ test('Shields absorb enemy shots at a fuel cost and post-hit immunity ignores th
   }
 })
 
-test('A smart bomb clears active threats, leaves dormant enemies and cannot reveal a warp',()=>{
-  const s=room({kind:'turret',x:470,y:487},{kind:'guardian',x:1200,y:470},
-    {kind:'mine',variant:95,x:470,y:450})
+test('A smart bomb clears exposed threats, leaving closed Limpets, dormant enemies and warp orbs',()=>{
+  const s=room({kind:'turret',variant:1,x:470,y:487},{kind:'guardian',x:1200,y:470},
+    {kind:'mine',variant:95,x:470,y:450},{kind:'turret',variant:2,x:554,y:487})
+  s.enemies[0].cooldown=20
   s.shots.push(projectile())
   s.progress.weapon='smart'
   run(s,1,special)
-  assert.deepEqual(s.enemies.map(e=>e.dead),[true,false,false])
+  assert.deepEqual(s.enemies.map(e=>e.dead),[true,false,false,false])
+  assert.equal(s.enemies[3].hp,3)
   assert.equal(s.player.fuel,224)
+  assert.equal(s.progress.score,1005)
+})
+
+test('Time bomb blast checks the shell at detonation, including a Limpet that just fired',()=>{
+  const s=room({kind:'turret',variant:1,x:470,y:487},{kind:'turret',variant:2,x:554,y:487},
+    {kind:'turret',variant:3,x:512,y:450})
+  s.enemies[0].cooldown=20
+  s.enemies[1].cooldown=1
+  s.shots.push({...projectile(512,500),kind:'timed',owner:'player',ttl:1})
+  run(s)
+  assert.deepEqual(s.enemies.map(e=>e.hp),[0,3,3])
   assert.equal(s.progress.score,1005)
 })
 

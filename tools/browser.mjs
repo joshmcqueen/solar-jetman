@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { mkdir,writeFile } from 'node:fs/promises'
+import { mkdir,readFile,writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
@@ -27,10 +27,36 @@ try {
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
     await page.screenshot({path:out+'/'+name+'.png'})
   }
+  async function checkHUD(page,...extras){
+    const {game,items}=await page.evaluate(()=>({
+      game:document.querySelector('#game').getBoundingClientRect().toJSON(),
+      items:Array.from(document.querySelectorAll('.sj-rack > :not([hidden])'),el=>({
+        name:el.className,...el.getBoundingClientRect().toJSON()
+      }))
+    }))
+    const [gauges,score]=['sj-readings','sj-right',...extras].map(name=>{
+      const item=items.find(r=>r.name===name)
+      assert.ok(item?.width>0 && item.height>0,name+' missing')
+      return item
+    })
+    assert.ok(gauges.right<game.left+.4*game.width && score.left>game.left+.6*game.width,'Keep the center clear')
+    assert.ok(Math.max(gauges.bottom,score.bottom)<game.top+.15*game.height,'Instruments belong at the top')
+    for(const [i,a] of items.entries()){
+      assert.ok(a.left>=game.left && a.right<=game.right && a.top>=game.top && a.bottom<game.top+.23*game.height,a.name)
+      for(const b of items.slice(i+1)){
+        assert.ok(a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top,a.name+' overlaps '+b.name)
+      }
+    }
+  }
   const mode=async(page,name)=>page.locator('#overlay[data-mode="'+name+'"]').waitFor({timeout:15000})
   const press=async(page,k='Enter')=>{
     await page.keyboard.press(k)
-    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+    // Leave a released input tick between taps even if two browser frames
+    // cover less than two game ticks.
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(start=>{
+      function released(now){if(now-start>=35)done();else requestAnimationFrame(released)}
+      requestAnimationFrame(released)
+    })))
   }
   for(const path of ['/reference/a.nes','/HANDOFF.md','/docs/planning/preludon-16x9.png','/app/src/main.ts','/private/','/node_modules/','/@fs/','/audio/%2e%2e%2freference%2fa.nes','/index.html.map']){
     assert.equal((await fetch(origin+path)).status,404,path)
@@ -44,6 +70,21 @@ try {
   await p.goto(origin)
   await mode(p,'title')
   await screenshot(p,'title')
+  assert.equal(await p.locator('.sj-version').innerText(),'v1.1')
+  const about=p.getByRole('button',{name:'About',exact:true})
+  await about.click()
+  await mode(p,'about')
+  const note=await p.locator('.sj-about').textContent()
+  for(const text of ['Version 1.1','underrated','NES','OpenAI Astra 6.3','Enjoy rediscovering it!','Josh McQueen'])assert.ok(note.includes(text))
+  await p.locator('.sj-about').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)))
+  await screenshot(p,'about')
+  await press(p,'Escape')
+  await mode(p,'title')
+  assert.equal(await about.getAttribute('aria-current'),'true')
+  await press(p)
+  await mode(p,'about')
+  await p.locator('.sj-about button').click()
+  await mode(p,'title')
   await p.getByRole('button',{name:'Controls'}).click()
   await mode(p,'controls');await screenshot(p,'controls')
   await press(p,'Escape')
@@ -53,6 +94,7 @@ try {
   await screenshot(p,'brief')
   await press(p);await mode(p,'landing');await press(p);await mode(p,'flight')
   await screenshot(p,'launch')
+  await checkHUD(p)
   await p.keyboard.down('ArrowLeft');await p.keyboard.down('z');await p.keyboard.down('x')
   await p.waitForFunction(()=>testGame.s.player.thrusting&&testGame.s.shots.some(x=>x.owner==='player'))
   for(const key of ['ArrowLeft','z','x'])await p.keyboard.up(key)
@@ -76,6 +118,7 @@ try {
   await p.setViewportSize({width:1120,height:840})
   const rect=await p.locator('#game').boundingBox()
   assert.ok(Math.abs(rect.width/rect.height-16/9)<.001)
+  await checkHUD(p)
   await p.setViewportSize({width:1920,height:1080})
   await p.evaluate(()=>{
     testGame.fly()
@@ -92,6 +135,7 @@ try {
   })
   await p.waitForFunction(()=>testGame.s.player.pilot)
   await screenshot(p,'pilot')
+  await checkHUD(p,'sj-notice')
   const perf=await p.evaluate(async()=>{
     const r=testDisplay.renderer, gl=r.getContext(), times=[]
     const ext=gl.getExtension('WEBGL_debug_renderer_info')
@@ -126,16 +170,71 @@ try {
   for(const [id,kind,name] of [[14,'portal','vault'],[30,'cyberzone','cyberzone'],[30,'bonus','gem-run'],[28,'portal','junction']]){
     await p.evaluate(([id,kind])=>{testGame.begin({...testGame.s.progress,planet:1});testGame.fly();testGame.travel(id,kind);if(kind==='bonus')for(let j=0;j<900;j++)testGame.step()},[id,kind])
     await screenshot(p,name)
+    if(kind==='bonus'){
+      await p.evaluate(()=>{testGame.s.message='Pod lost  ·  10 gems secured';testGame.s.messageTicks=120})
+      await p.locator('.sj-notice').waitFor()
+      await checkHUD(p,'sj-bonus','sj-steer','sj-notice')
+    }else await checkHUD(p,kind==='cyberzone'?'sj-bonus':'sj-notice')
   }
   await p.evaluate(()=>{testGame.s.mode='assembly';testGame.frame=155})
   await screenshot(p,'assembly')
   await press(p);await mode(p,'finale')
   await screenshot(p,'finale')
+  await checkHUD(p,'sj-steer')
   await p.evaluate(()=>{testGame.s.finale.scroll=8063;testGame.s.player.x=6710;testGame.s.player.y=670})
   await screenshot(p,'boss')
   await p.evaluate(()=>{testGame.s.mode='ending';testGame.frame=200})
   await screenshot(p,'ending')
   await p.close()
+
+  // Exercise the actual render loop, including draws between physics ticks.
+  // Use a synthetic 120 Hz clock so this works even on a 60 Hz display.
+  const tow=await browser.newPage({viewport:{width:800,height:450}})
+  monitor(tow,false)
+  await tow.addInitScript(()=>{
+    Object.defineProperty(performance,'now',{value:()=>0})
+    const callbacks=[]
+    window.requestAnimationFrame=fn=>callbacks.push(fn)
+    let frame=0
+    window.nextFrame=()=>{
+      const now=++frame*1000/120
+      for(const fn of callbacks.splice(0))fn(now)
+    }
+  })
+  await tow.goto(origin)
+  const route=JSON.parse(await readFile('tests/replays/preludon.json','utf8'))
+  const result=await tow.evaluate(route=>{
+    const g=testGame,d=testDisplay,inputs=[]
+    for(const [n,chord] of route){
+      const buttons={...g.previous}
+      if(chord)for(const key of chord.split('+'))buttons[key]=true
+      for(let j=0;j<n;j++)inputs.push(buttons)
+    }
+    const step=g.step.bind(g)
+    let i=0
+    g.step=()=>step(inputs[i++])
+    while(i<4495)g.step()
+    let previous,frames=0,repeated=0,maxGap=0
+    for(let frame=0;frame<170;frame++){
+      nextFrame()
+      if(i<4516)continue
+      const pod=d.vehicles.standard.position,load=d.scenery.objects.get('c0part')
+      const tip=d.effects.terminal,a=load.rotation.z,c=load.position
+      if(!tip.visible)throw Error('Missing tow terminal')
+      maxGap=Math.max(maxGap,Math.hypot(tip.position.x-c.x+11.85*Math.sin(a),tip.position.y-c.y-11.85*Math.cos(a)))
+      const x=c.x-pod.x,y=c.y-pod.y
+      if(previous && (pod.x===previous.px && pod.y===previous.py ||
+        Math.hypot(x-previous.x,y-previous.y)<1e-6))repeated++
+      previous={px:pod.x,py:pod.y,x,y}
+      frames++
+    }
+    return {frames,repeated,maxGap}
+  },route)
+  assert.equal(result.frames,129)
+  assert.equal(result.repeated,0)
+  assert.ok(result.maxGap<1e-5)
+  log({simulated120Hz:result})
+  await tow.close()
   const file=await browser.newPage({viewport:{width:1280,height:720}})
   monitor(file,true)
   await file.context().setOffline(true)
@@ -146,6 +245,7 @@ try {
     await press(file);await mode(file,scene)
   }
   await screenshot(file,'offline')
+  await checkHUD(file)
   await press(file)
   await mode(file,'pause')
   await file.getByRole('button',{name:'Title screen'}).click()

@@ -24,6 +24,14 @@ For the original measurements, a private development tool ran identical input se
 
 The additional flight runs used a deterministic sequence of steer, thrust and coast segments. The extra tow runs crossed three cargo types with five starting headings and three combinations of pickup offset and input. These runs were separate development checks. The included test fixtures preserve the smaller set of explicit paths. Tow coordinates were compared after rounding down to the pixel and offsets were relative to the pod. Very small velocity differences can accumulate over longer runs.
 
+## Display motion and towing
+
+The tables above describe simulation coordinates. Steering and flight advance every second 60 Hz tick. The [display](../app/src/render/motion.ts) now fills in the midpoint of each two-tick move and uses the remaining fraction of a tick on faster displays. The camera and ship sample the same interval, including across map seams. This adds up to one flight update of visual delay at the start of a move. Controls still enter the simulation on the original tick.
+
+The tow uses the full angle on a 32-unit arc. The visible load takes up slack from the point where it was picked up. A damped hinge lets crates and fuel cells lean under lateral pull. The cable tip moves with the eyelet. After release, the visible load coasts briefly to the drop point. The simulation keeps the original rounded coordinates for triggers, including the narrow deck opening. These positions can differ during pickup and release.
+
+Run the [motion tests](../tests/motion.test.ts) with `node --import tsx --test tests/motion.test.ts`. The Preludon replay checks the first part through delivery at tick 4,713 with simulated 30, 60, 120 and 144 Hz displays. The [browser check](../tools/browser.mjs) samples the rendered Three.js models on a simulated 120 Hz clock.
+
 ## Reference behavior
 
 - The pod launched vertically at 1.5 pixels per physics update on all planets. Its 32 headings advance by one step per update. Gravity affects the current movement. The engine impulse affects the next movement.
@@ -38,6 +46,14 @@ The additional flight runs used a deterministic sequence of steer, thrust and co
 In the first recording the pod was airborne by 0:45. The shield was close by at 1:07.3, beneath the pod at 1:15 and to its right at 1:29. The cable was still visible at 2:04 and had released by 2:05, with the shield descending between the towers. The equipment message appeared at 2:11 and shields were active at 2:15.
 
 In the second recording a pod was visible at 0:03, the explosion at 0:03.5 and a suited pilot at 0:04. The pilot fired horizontally near the fuel cell at 0:10, approached the ship at 0:42 and reached the Explore menu by 0:44. The spare pod count dropped from four to three and the pilot count stayed at four. The videos supply event order and visual comparisons. They contain no controller traces that would allow a matched input replay.
+
+### Wall hits, shields and Limpets
+
+The first recording shows wall hits around 1:00.42, 1:04.86 and 1:40.10. At 1:04.86 the impact burst takes the place of the pod. Red paint appears at 1:04.99 and the usual paint returns around 1:05.42. The pod continues blinking until about 1:06.32. The browser uses the 60 Hz game clock for eight burst ticks, red paint through tick 33, and six visible ticks followed by two hidden ticks until tick 88. The tow and exhaust remain visible during the blink. The existing immunity timer is independent of the paint.
+
+At 2:15 in the first recording and 0:00.90 in the second, four orange arcs travel clockwise. The browser interpolates the recorded two-frame steps at one step per tick for a quarter turn in eight ticks. The blue force field is an addition. It lights up for 22 ticks on a shielded wall, enemy or projectile impact, with a ripple starting at the contact side.
+
+The blue wall mounts show their split shells particularly clearly at 1:16.92–1:17.86 in the first recording and 0:19.83–0:20.77 in the second. At about 1:18.37 the closed shell blocks a round and at 1:18.79 another round destroys the open mount. The browser [uses one clock](../app/src/limpet.ts) for the shutter position, muzzle light and armor. It takes eight ticks to open, stays exposed for the existing 38 ticks, then begins retracting on the shot and closes over 12 ticks. The recordings show some variation in the exposed and closing durations. The new rule protects the closed mount against bombs and ramming as well as direct fire. The supplied cartridge allowed smart bombs and contact damage through the shell.
 
 ## Limits
 

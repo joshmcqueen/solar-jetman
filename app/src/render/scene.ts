@@ -7,6 +7,8 @@ import { Sky } from './sky'
 import { Terrain } from './terrain'
 import { Effects, makeFlame } from './effects'
 import { pod, golden, pilot, shield, mothership, cargo, warp } from './models'
+import { podImpact } from './craftPod'
+import type { Frame } from './motion'
 
 const smooth = (t:number)=>{const f=Math.max(0,Math.min(1,t));return f*f*(3-2*f)}
 function release(group:T.Object3D) {
@@ -43,7 +45,7 @@ class Scenery {
     model.userData.tick?.(t)
     return model
   }
-  update(s:GameState,t:number,frame:number){
+  update(s:Frame,t:number,frame:number){
     this.terrain.update(s,t)
     for(const m of this.objects.values())m.visible=false
     const l=s.level
@@ -74,15 +76,21 @@ class Scenery {
     for(const c of s.cargo) {
       if(c.delivered||c.hidden||c.kind==='wormhole')continue
       const model=this.show('c'+c.id+c.kind,c,()=>cargo(c),s,t)
-      if(model&&c.kind!=='cell'){
-        model.rotation.y=.23*Math.sin(t*2.6+c.id)
+      if(model){
+        model.rotation.order='ZYX'
+        model.rotation.z=c.lean??0
+        model.rotation.y=c.kind==='cell'?0:.23*Math.sin(t*2.6+c.id)
         if(c.kind==='gem'||c.kind==='crystal')model.rotation.y=t*1.35+c.id
       }
     }
     const visible=displayWarps(s)
     for(let i=0;i<visible.length;i++){
       const w=visible[i]
-      if(!w.hidden)this.show('w'+i+w.kind,w,()=>warp(w),s,t)
+      if(w.hidden)continue
+      // A Nippon receiver shares its interpolated position with the tow line.
+      const id=s.warpState?.gates[i]?.cargoId
+      const pos=id===undefined?w:s.cargo.find(c=>c.id===id)??w
+      this.show('w'+i+w.kind,pos,()=>warp(w),s,t)
     }
   }
   dispose(){
@@ -140,9 +148,9 @@ export class Display {
       this.art.position.y-=10
     }
   }
-  draw(s:GameState,events:GameEvent[],time:number,frame:number){
+  draw(s:Frame,events:GameEvent[],time:number,frame:number){
     const {level:l,player:p,mode,camera:c}=s
-    const hero=['title','intro','controls','password','briefing','shop','assembly','ending','gameover'].includes(mode)
+    const hero=['title','intro','controls','about','password','briefing','shop','assembly','ending','gameover'].includes(mode)
     const frozen=mode==='pause'||mode==='map'
     if(!frozen)this.lastTime=time
     const t=this.lastTime
@@ -160,17 +168,23 @@ export class Display {
       for(const v of Object.values(this.vehicles))v.visible=false
       const v=this.vehicles[key]
       v.visible=!s.recovery&&!s.bonus?.wrecked&&!['landing','depart','dock','equipment'].includes(mode)
+      if('flash' in v){
+        const phase=podImpact(s.tick,p.impact)
+        v.flash.value=phase==='red'
+        if(phase==='hidden')v.visible=false
+      }
       v.position.set(p.x,-p.y,31)
       if(key==='pilot')v.scale.set(Math.sin(p.angle)<0?-1:1,gravity(s)<0?-1:1,1)
       else v.rotation.z=-p.angle
       this.shield.visible=p.shield&&v.visible
       if(this.shield.visible){
         this.shield.position.copy(v.position)
-        this.shield.userData.tick?.(t)
+        this.shield.update(s.tick+(s.fraction??0),p.impact)
       }
       if(p.pilot&&s.recovery&&s.recovery<=152&&s.progress.lives>0){
         const replacement=this.vehicles[s.progress.pod]
         replacement.visible=true
+        replacement.flash.value=false
         replacement.rotation.z=0
         replacement.position.set(p.x,-p.y+160*smooth(s.recovery/152),31)
       }

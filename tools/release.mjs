@@ -41,7 +41,7 @@ try {
   if(audio.length!==53)throw Error('Expected 53 game audio files')
   const docs=(await readdir('docs')).filter(f=>/^[a-z-]+\.md$/.test(f)).map(f=>'docs/'+f)
   const source=['README.md','THREE-LICENSE.txt','package.json','package-lock.json','tsconfig.json','.gitignore',
-    'app/index.html',...docs,...await collect('app/src',/\.(ts|css)$/),...audio,
+    'app/index.html','app/public/solar-jetman.jpg',...docs,...await collect('app/src',/\.(ts|css)$/),...audio,
     ...await collect('tests',/\.(ts|json)$/),...await collect('tools',/\.mjs$/)]
   await Promise.all(source.map(file=>copy(file,project)))
   await standalone()

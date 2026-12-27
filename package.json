@@ -1,9 +1,12 @@
 {
   "name": "solar-jetman",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
+    "build:site": "node tools/site.mjs",
+    "artwork": "node tools/social.mjs",
     "dev": "node tools/serve.mjs --watch",
     "start": "node tools/serve.mjs",
     "check": "tsc --noEmit",

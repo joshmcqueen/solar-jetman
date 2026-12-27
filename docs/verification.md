@@ -1,18 +1,20 @@
 # Release verification
 
-The playable release is a self-contained HTML file. The two routes requested for the campaign both reached the credits offline in Chromium, starting at the title screen. The automated suite passed all **115 tests** with TypeScript checking enabled as a separate step. This report distinguishes those runs from tests that position the craft near a particular interaction.
+The playable release is a self-contained HTML file. The two routes requested for the campaign both reached the credits offline in Chromium, starting at the title screen. The automated suite passed all **134 tests** with TypeScript checking enabled as a separate step. This report distinguishes those runs from tests that position the craft near a particular interaction.
 
 ## End-to-end runs
 
 | Route | 60 Hz ticks to ending | Simulated duration | Points | Checked in |
 | --- | ---: | ---: | ---: | --- |
-| Planets 1 through 12 in order | 182,910 | 50 min 48.5 s | 23,450 | Standalone Chromium and simulation |
+| Planets 1 through 12 in order | 182,696 | 50 min 44.9 s | 23,425 | Standalone Chromium and simulation |
 | 1 through 8, then 13 and 12 | 152,030 | 42 min 13.8 s | 17,350 | Simulation |
 | 1 → 7 → 8 → 13 → 12 | 81,030 | 22 min 30.5 s | 4,940 | Standalone Chromium and simulation |
 
 The [flight recordings](../tests/replays) store durations and button combinations found by automated search. The replays start with a fresh game. They steer through the caves, fight, collect and deliver the cargo, choose equipment, cross the bonus stages and defeat the guardian. They do not load a position, set the score, edit an enemy or enable invulnerability. The pilot keeps the pod on all three runs. Each visited Cyberzone pays the full 2,000 points. The last ship part on Miplezur leads straight into assembly.
 
 The [browser replay](../tools/replay.mjs) loads the production file with the browser offline, sends keyboard events and advances the animation clock by up to 12 fixed ticks per render. The long checks run at 800 × 450. The short 1280 × 720 check reaches the Trading Post after 6,633 ticks, with shields and 3,000 points. The browser checks verify the displayed modes, final screen and network isolation. The [simulation tests](../tests/replay.test.ts) and [shortcut test](../tests/shortcut.test.ts) use the same inputs to check individual deliveries, equipment, lives, points and 50 boss hits. These times include skipping scenes and measure simulated time only.
+
+The updated button sequences for planets 9 and 11 avoid relying on ramming closed Limpets. [Combat tests](../tests/combat.test.ts) cover all 16 mounts, ricochets, bombs, and contact. [Feedback tests](../tests/feedback.test.ts) check the blink cadence, shield response and independent shutter animations. The browser checks also measure the upper corners and test notices with bonus and finale displays.
 
 ## Six milestones
 
@@ -25,7 +27,8 @@ The [browser replay](../tools/replay.mjs) loads the production file with the bro
 
 ## Browser checks
 
-- Chromium on an Apple M3 Max with ANGLE Metal averaged **60.0 fps** over 120 animation intervals after 20 warm-up frames at 1920 × 1080. Both the median and 95th percentile were 16.7 ms. This short Preludon sample followed an ejection. It does not establish sustained performance on every planet or device.
+- Chromium on an Apple M3 Max with ANGLE Metal averaged **60.0 fps** at 1920 × 1080 both before and after the motion update. During 197 animation intervals of the first Preludon vault tow, the ship's position changed 29.8 times per second before and 60 afterward. The cargo offset changed 16.4 times per second before and 60 afterward. Its largest single-frame change fell from 2.83 to 0.68 world units. The updated build had a 16.7 ms median frame interval and a 16.8 ms 95th percentile. These short measurements cover the local Chromium run only.
+- An isolated CPU benchmark replayed the regular route through planet 12. On scrolling frames that built terrain, the 95th percentile for terrain updates dropped from 2.77 to 0.94 ms. Preparing tiles ahead of the camera generated about 3% more tiles overall. The cache stayed within 46 tiles. A separate comparison matched visible tiles across 173,100 samples and vertex data on 6,214 tiles as they came into view. These timings exclude GPU rendering.
 - The [integration run](../tools/browser.mjs) checked an actual keyboard chord, loss of focus, simulated gamepad input, disconnect, reconnection on a different index, resizing to 1120 × 840 with 16:9 letterboxing, 13 planet views and representative bonus, vault, junction and finale scenes. The local test server enables inspection and placement for these checks. The production HTML has no test hooks. On the offline file, password entry reached Chorlton and Continue restored it after reloading.
 - The [offline smoke tests](../tools/compatibility.mjs) in Playwright WebKit 27.2 and Firefox 159 reached flight, thrust and firing, pause and resume. Both reported WebGL error zero and audio buffer starts. Firefox required a temporary macOS home and profile, which the test creates automatically. The complete browser replays ran in Chromium only.
 - All 53 audio files decoded with a nonzero signal in Chromium. The 32 loop boundaries were inside their buffers. Simultaneous effects, transitions, pause and mute were checked in the audio graph. See [audio preparation and limits](audio.md).

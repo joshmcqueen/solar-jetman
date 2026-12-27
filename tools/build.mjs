@@ -4,10 +4,11 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
 export async function bundle({offline=false, test=false}={}) {
+  const {version}=JSON.parse(await readFile('package.json','utf8'))
   const out = await build({
     entryPoints:['app/src/main.ts'],bundle:true,format:'iife',write:false,
     target:'es2022',minify:true,legalComments:'inline',outdir:'dist',metafile:true,
-    define:{__TEST__:JSON.stringify(test)}
+    define:{__TEST__:JSON.stringify(test),__VERSION__:JSON.stringify(version.replace(/\.0$/,''))}
   })
   for(const file of Object.keys(out.metafile.inputs)){
     if(!/^(app\/src\/|node_modules\/three\/)/.test(file)) throw Error('Unexpected input: '+file)

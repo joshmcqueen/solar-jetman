@@ -103,13 +103,13 @@ export class Game {
     if(!levels[id-1])return
     event(s,'warp',p)
     if(kind==='warp'&&id<=13){this.depart(id);return}
-    if(kind==='bonus')this.bonusReturn={...p,tow:null}
+    if(kind==='bonus')this.bonusReturn={...p,tow:null,impact:undefined}
     if(s.level.id<=29)this.cacheRoom()
     Object.assign(s,this.cached.get(id)??room(levels[id-1]))
     const dock=s.level.dock
     s.bonus=undefined;s.shots=[];s.messageTicks=0
     Object.assign(p,{x:x??dock.x,y:y??(id<=13?Math.max(10,dock.y-129):dock.y),
-      vx:0,vy:0,launch:0,invulnerable:90,tow:null,thrusting:false,boosting:false})
+      vx:0,vy:0,launch:0,invulnerable:90,tow:null,thrusting:false,boosting:false,impact:undefined})
     resetWarps(s)
     if(id>=30){
       this.mode('bonus');startBonus(s,kind==='bonus'?'bonus':'cyberzone')
@@ -136,6 +136,7 @@ export class Game {
     const s=this.s,p=s.player
     dropTow(s,true)
     p.tow=null;p.shield=false;p.invulnerable=192;p.thrusting=false;p.boosting=false
+    p.impact=undefined
     p.anti=false
     s.recovery=p.pilot?344:22
     if(!p.pilot){
@@ -277,6 +278,7 @@ export class Game {
   back(){
     switch(this.s.mode){
       case 'password':this.mode('title',2);break
+      case 'about':this.mode('title',4);break
       case 'controls':this.mode(this.controllerReturn);break
       case 'map':this.mode('pause');break
       case 'pause':this.resume();break
@@ -311,10 +313,11 @@ export class Game {
         if(index===1&&this.checkpoint)this.begin(structuredClone(this.checkpoint))
         if(index===2){this.password='';this.mode('password')}
         if(index===3)this.controls()
-        if(index===4)this.sound()
+        if(index===4)this.mode('about')
+        if(index===5)this.sound()
         break
       case 'intro':this.begin(newProgress());break
-      case 'controls':this.back();break
+      case 'controls':case 'about':this.back();break
       case 'password':
         if(index<16)this.type(abc[index])
         else if(index===16)this.type('Backspace')
@@ -377,7 +380,8 @@ export class Game {
     const skip=this.gamepad?'A  Skip':'Enter  Skip'
     const view=(heading:string,items:MenuItem[],extra:Partial<MenuView>={}):MenuView=>({...base,heading,items,...extra})
     switch(s.mode){
-      case 'title':return view('Solar Jetman',[{label:'Play'},{label:'Continue',disabled:!this.checkpoint,detail:this.checkpoint?levels[this.checkpoint.planet-1].name:undefined},...menu('Password','Controls',sound)])
+      case 'title':return view('Solar Jetman',[{label:'Play'},{label:'Continue',disabled:!this.checkpoint,detail:this.checkpoint?levels[this.checkpoint.planet-1].name:undefined},...menu('Password','Controls','About',sound)])
+      case 'about':return view('About Solar Jetman',menu('Back'),{canBack:true})
       case 'intro':return view('The Golden Warpship',menu('Begin'),{subtitle:'Mission briefing',text:'The Golden Warpship lies scattered across twelve worlds. Pilot your jetpod into the caverns, bring fuel back to the mothership and recover the missing parts.'})
       case 'controls':return view('Controls',menu('Back'),{canBack:true})
       case 'password':return view('Password',menu(...abc,'Delete','Load'),{password:this.password,canBack:true})

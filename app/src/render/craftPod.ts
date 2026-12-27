@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Parts } from './craftParts'
-import type { Pod } from '../types'
+import type { Player, Pod } from '../types'
 
 // Stations along the spindle from exhaust to nose. Interpolating the radius
 // of the hull lets every armour panel and trim strip follow the same surface.
@@ -86,7 +86,17 @@ function canopy(parts:Parts) {
   return new T.Mesh(shell(lens),glass)
 }
 
-export function pod(kind:Pod):T.Group {
+// After the eight-tick burst, show the pod for six ticks and hide it for
+// two. Normal paint returns partway through the fourth visible pulse.
+export function podImpact(tick:number,hit?:Player['impact']){
+  if(!hit || hit.shield) return 'normal'
+  const age=tick-hit.tick
+  if(age<0 || age>=88) return 'normal'
+  if(age<8 || age%8>=6) return 'hidden'
+  return age<34?'red':'normal'
+}
+
+export function pod(kind:Pod) {
   const p=new Parts()
   const [shell,light,shadow,accent] = ({
     standard:[0x1857d7,0x268aff,0x103b97,0xf7b840],
@@ -163,5 +173,25 @@ export function pod(kind:Pod):T.Group {
   const model=p.build()
   model.add(window)
   model.name=kind+' jetpod'
-  return model
+  // Remap the lit paint and glass together, retaining the seams and the
+  // reflections that distinguish the nose from the exhaust during a blink.
+  const flash=new T.Uniform(false)
+  for(const part of model.children){
+    if(!(part instanceof T.Mesh) || !(part.material instanceof T.MeshPhongMaterial)) continue
+    const m=part.material
+    const shade=m.onBeforeCompile.bind(m), key=m.customProgramCacheKey()
+    m.customProgramCacheKey=()=>key+'-pod-impact'
+    m.onBeforeCompile=(shader,renderer)=>{
+      shade(shader,renderer)
+      shader.uniforms.hullHit=flash
+      shader.fragmentShader='uniform bool hullHit;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        if(hullHit){
+          float value=dot(outgoingLight,vec3(.29,.44,.27));
+          vec3 hot=mix(vec3(.35,.002,.002),vec3(1.,.052,.008),smoothstep(.01,.32,value));
+          outgoingLight=mix(hot,vec3(1.,.69,.12),smoothstep(.32,.93,value));
+        }
+        #include <opaque_fragment>`)
+    }
+  }
+  return Object.assign(model,{flash})
 }

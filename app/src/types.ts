@@ -18,7 +18,7 @@ export interface Cargo extends CargoSpawn, Body {id:number;home:Point;delivered:
 export type EnemyKind='turret'|'saucer'|'piston'|'snapper'|'gravity'|'generator'|'guardian'|'drone'|'mine'|'laser'|'asteroid'|'boss'
 export interface EnemySpawn extends Point {kind:EnemyKind;angle?:number;hp?:number;radius?:number;variant?:number}
 export interface Enemy extends EnemySpawn, Body {id:number;home:Point;angle:number;hp:number;radius:number;timer:number;cooldown:number;flash:number;dead:boolean}
-export interface Shot extends Body {kind:'bullet'|'enemy'|Weapon|'shard'|'laser'|'prize'|'reload'; owner:'player'|'enemy'; ttl:number;damage:number;radius:number;age?:number;angle?:number;remaining?:number;target?:number}
+export interface Shot extends Body {kind:'bullet'|'enemy'|Weapon|'shard'|'laser'|'prize'|'reload'; owner:'player'|'enemy'; ttl:number;damage:number;radius:number;age?:number;angle?:number;remaining?:number;target?:number;deflectedBy?:number}
 export interface Warp extends Point {kind:'wormhole'|'warp'|'bonus'|'portal'|'cyberzone';to?:number;exit?:Point;hidden?:boolean;time?:number;requires?:Gear;radius?:number}
 export interface Rect extends Point {width:number;height:number}
 export interface Level {
@@ -29,10 +29,13 @@ export interface Level {
 export interface Player extends Body {
   flightInput?:Input
   tether?:{id:number;angle:number;speed:number;armed?:boolean;swings?:number}
+  // Time and direction of the last visible impact. Separate from immunity
+  // granted by travel, launch or recovery. Angle is clockwise from up.
+  impact?:{tick:number;angle:number;shield:boolean}
   angle:number;fuel:number;maxFuel:number;shield:boolean;pilot:boolean;thrusting:boolean;boosting:boolean
   tow:number|null;invulnerable:number;cooldown:number;launch:number;underwater:boolean;anti?:boolean
 }
-export type Mode='title'|'intro'|'controls'|'password'|'briefing'|'landing'|'equipment'|'shop'|'flight'|'pause'|'map'|'dock'|'depart'|'bonus'|'assembly'|'finale'|'gameover'|'ending'
+export type Mode='title'|'intro'|'controls'|'about'|'password'|'briefing'|'landing'|'equipment'|'shop'|'flight'|'pause'|'map'|'dock'|'depart'|'bonus'|'assembly'|'finale'|'gameover'|'ending'
 export interface GameEvent {type:string; x?:number;y?:number;id?:number;value?:number;kind?:string;text?:string;angle?:number}
 export interface GameState {
   mode:Mode;tick:number;elapsed:number;level:Level;progress:Progress;player:Player

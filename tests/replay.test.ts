@@ -178,7 +178,7 @@ function campaign(files: string[], expectedScore: number) {
 }
 
 test('Button replay clears all 12 regular planets, every Cyberzone gem and the final boss', () => {
-  campaign([...opening, '08', '09', '10', '11', '12', 'victory'], 23450)
+  campaign([...opening, '08', '09', '10', '11', '12', 'victory'], 23425)
 })
 
 test('Button replay catches the drifting portal on planet 8 and clears Urownd, Miplezur and the finale', () => {

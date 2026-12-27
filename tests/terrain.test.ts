@@ -50,3 +50,42 @@ test('All rooms batch finite Three.js terrain and release their geometry on exit
     assert.equal(scene.children.length, 0, level.name)
   }
 })
+
+test('Scrolling spreads terrain generation across frames and room jumps stay complete', () => {
+  const scene = new Scene(), state = new Game().s
+  state.level = levels[1]
+  const terrain = new Terrain(scene, state.level)
+  const terrainGroup = scene.children[0]
+  const visible = (view: Scene) => {
+    const keys: string[] = []
+    view.traverseVisible(o => {
+      if (!(o instanceof Mesh)) return
+      const p = o.geometry.getAttribute('position')
+      keys.push([p.getX(0), p.getY(0), p.getZ(0), p.count].join())
+    })
+    return keys.sort()
+  }
+  const checkView = () => {
+    const cold = new Scene(), reference = new Terrain(cold, state.level)
+    reference.update(state, 0)
+    assert.deepEqual(visible(scene), visible(cold))
+    reference.dispose()
+  }
+  state.camera = { x: 256, y: 640 }
+  terrain.update(state, 0)
+  const known = new Set(terrainGroup.children)
+  for (let frame = 1; frame <= 1200; ++frame) {
+    state.camera.x += 2
+    state.camera.y += 1
+    terrain.update(state, frame / 60)
+    const added = terrainGroup.children.filter(o => !known.has(o))
+    assert.ok(added.length <= 1, 'A scrolling frame built a whole strip')
+    for (const o of added) known.add(o)
+    assert.ok(terrainGroup.children.length <= 47) // 46 tiles and the water group
+    if (frame % 400 === 0) checkView()
+  }
+  state.camera = { x: 3600, y: 3000 }
+  terrain.update(state, 21)
+  checkView()
+  terrain.dispose()
+})

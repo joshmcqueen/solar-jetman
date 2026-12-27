@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { limpetPose } from '../limpet'
 import { HEIGHT, WIDTH, type Enemy, type EnemyKind, type GameState, type Shot } from '../types'
 
 // A few small articulated pieces per creature. Bake plating, bolts, blades and
@@ -6,6 +7,7 @@ import { HEIGHT, WIDTH, type Enemy, type EnemyKind, type GameState, type Shot } 
 const ink = 0x101831, steel = 0x586483, silver = 0xbad5ee, blue = 0x496dff
 const leaf = 0x49b342, lime = 0xbcf642, fire = 0xff532a, lamp = 0xffdc79
 const PI = Math.PI, TAU = PI*2
+const shellSteps=24
 
 class Part {
   private xyz:number[] = []
@@ -39,6 +41,25 @@ class Part {
   }
   cone(c:number,x:number,y:number,z:number,tip:number,base:number,h:number,angle=0,light?:number) {
     this.add(new T.CylinderGeometry(tip,base,h,10),c,x,y,z,angle,light)
+  }
+  // Build both shutters in paired strips from the socket to the center seam.
+  // As the valves roll back under the rim, uncover the bore one strip at a
+  // time. The arc and specular highlights keep their radius throughout.
+  limpetShell() {
+    const step=(PI/2-.045)/shellSteps
+    const bands=[
+      [0,.67,0x2139ce,.26],[.67,.74,0x4668ff,.32],
+      [.74,.98,0xabbfff,.38],[.98,1.06,0xe0efff,.46],
+      [1.06,1.38,0x294aff,.4],[1.38,PI/2,0x131d78,.28]
+    ]
+    for(let i=0;i<shellSteps;i++) for(const side of [-1,1]){
+      const start=side===1 ? PI+step*i : -step*(i+1)
+      for(const [from,to,color,light] of bands) {
+        const g=new T.SphereGeometry(1,3,3,start,step,from,to-from)
+        g.rotateX(PI/2).scale(9.1,8.6,6.8)
+        this.add(g,color,side*.09,0,0,0,light)
+      }
+    }
   }
   stone(c:number,x:number,y:number,z:number,w:number,h:number,d:number,angle=0) {
     const rock = new T.IcosahedronGeometry(1,2), pos = rock.getAttribute('position')
@@ -88,33 +109,49 @@ function monster(kind:Form) {
   const body = new Part(), joint = new Part(), extra = new Part()
   const pieces = [body]
   switch(kind) {
-    case 'turret':
-    case 'laser': {
-      const twin = kind==='laser'
-      // Fixed mounts sit at varying distances from the nearest sloped wall.
-      // Recess the foot under the rock surface so only the exposed length shows.
-      if(!twin) {
-        body.cone(ink,0,-8,-23,4.5,6,13)
-        for(const d of [-1,1]) {
-          body.box(steel,d*3.3,-8,-19,1.8,12.6,2,d*-0.08)
-          body.box(silver,d*3.3,-7.7,-17.9,0.57,9.9,0.44,d*-0.08)
-        }
-        for(let i=0;i<4;i++) body.box(steel,0,-4.5-2*i,-19,4,1.1,2)
+    case 'turret': {
+      // Recess the mounting struts so they only show in gaps above the rock.
+      body.cone(ink,0,-8,-30,5.9,7.1,16)
+      for(const side of [-1,1]) {
+        body.box(steel,side*4,-8,-24,2.2,15,2,side*-.08)
+        body.box(silver,side*4,-8,-22.9,.52,14,.44,side*-.08)
       }
-      body.oval(twin?fire:blue,0,0,0,7.8,6.2,5.5)
+      for(let i=0;i<6;i++) body.box(steel,0,-3-2*i,-22,5,1,1)
+      body.cone(ink,0,-1.45,0,9.3,7.6,3.1)
+      body.cone(0x3b54bc,0,-1.8,0,8.8,8.4,1.05)
+      body.box(ink,0,-.48,6.6,16.5,1.4,1)
+      for(const side of [-1,1]){
+        body.oval(ink,side*6.9,-.6,5.2,1.82,1.82,1.8)
+        body.oval(silver,side*6.9,-.6,6.86,1.12,1.12,.64)
+        body.oval(0x242f80,side*6.9,-.6,7.44,.54,.54,.24)
+      }
+      joint.limpetShell()
+      // A coral tube telescopes out between the shutters. Its muzzle
+      // lights up only at full extension, when the gun can be hit.
+      extra.cone(ink,0,1,0,2.68,3.7,2.6)
+      extra.cone(0xa00c24,0,4.1,0,1.8,2.65,6.7,0,.35)
+      extra.cone(0xff3826,0,5.3,.4,1.82,2.13,5.6,0,.75)
+      extra.box(0xff9677,-.7,5.35,2.35,.71,4.74,.25,0,.93)
+      extra.cone(0xff6548,0,8.12,0,2.12,2.3,1.35,0,.74)
+      extra.cone(0xffedbc,0,8.99,0,1.46,1.66,.54,0,1)
+      pieces.push(joint,extra)
+      break
+    }
+    case 'laser': {
+      body.oval(fire,0,0,0,7.8,6.2,5.5)
       body.box(ink,0,-1.7,1,16,3.6,7)
       body.box(steel,0,-2,4.6,14,2,0.6)
       for (const d of [-1,1]) {
         body.oval(silver,d*5.8,1,1,1.2,4,3,-d*0.5)
         body.box(lamp,d*5,-1.8,5,2,0.6,0.3,0,0.78)
       }
-      for (const x of (twin?[-3.2,3.2]:[0])) {
+      for (const x of [-3.2,3.2]) {
         joint.cone(ink,x,5,3.5,1.2,2.1,7)
-        joint.cone(twin?0xff1e54:0xff5438,x,8,3.5,1,1.45,4,0,0.24)
+        joint.cone(0xff1e54,x,8,3.5,1,1.45,4,0,0.24)
         joint.cone(silver,x,6.3,3.5,1.6,1.6,0.85)
-        joint.box(twin?0xff8b83:lamp,x,9.8,4.1,1.7,0.9,0.9,0,0.9)
+        joint.box(0xff8b83,x,9.8,4.1,1.7,0.9,0.9,0,0.9)
       }
-      body.lens(0,0,5.6,2.15,twin?0xff1635:0x72e8ff)
+      body.lens(0,0,5.6,2.15,0xff1635)
       pieces.push(joint)
       break
     }
@@ -364,12 +401,18 @@ function pose(m:Model,e:Enemy,kind:Form,time:number) {
   m.scale.setScalar(e.radius/nominal[kind])
   const [sub,other]=m.children
   switch(kind) {
-    case 'turret': case 'laser':
+    case 'turret': {
       m.rotation.z=-a
-      if(e.kind==='turret') {
-        const extension=e.timer<0?-e.timer/32:(60-e.cooldown)/22
-        sub.scale.y=Math.max(0.05,Math.min(1,extension))
-      }
+      const {open,vulnerable}=limpetPose(e)
+      const shell=(sub as Model).geometry
+      const strips=shellSteps-Math.round(open*(shellSteps-4))
+      shell.setDrawRange(0,shell.index!.count/shellSteps*strips)
+      other.visible=open>.2
+      other.scale.y=vulnerable ? 1 : Math.max(.01,open*.78)
+      break
+    }
+    case 'laser':
+      m.rotation.z=-a
       break
     case 'piston':
       m.rotation.z=e.variant===29?PI:-a
@@ -449,7 +492,11 @@ export class Enemies {
     let m=pool.models[pool.used++]
     if(!m) {
       m=new T.Mesh(pool.geo[0],this.metal)
-      for(let i=1;i<pool.geo.length;i++) m.add(new T.Mesh(pool.geo[i],this.metal))
+      for(let i=1;i<pool.geo.length;i++) {
+        // Shutters on adjacent mounts can be at different points in a cycle.
+        const part=kind==='turret' && i===1 ? pool.geo[i].clone() : pool.geo[i]
+        m.add(new T.Mesh(part,this.metal))
+      }
       m.name=key
       this.group.add(m)
       pool.models.push(m)
@@ -478,8 +525,9 @@ export class Enemies {
       if(e.kind==='gravity' || e.kind==='mine') {
         glow(x,e.y,e.radius*1.65,kind==='warpOrb'?0x68ff25:kind==='gravity'?0x508bff:0xff210c,0.3+0.2*Math.sin(7*time))
       }
-      if(kind==='turret' && e.timer>=0 && e.cooldown<=38) {
-        glow(x+e.radius*Math.sin(e.angle),e.y-e.radius*Math.cos(e.angle),6,0xff5111,0.85)
+      if(kind==='turret' && limpetPose(e).vulnerable) {
+        const reach=e.radius*1.12
+        glow(x+reach*Math.sin(e.angle),e.y-reach*Math.cos(e.angle),7,0xff3511,.63+.37*Math.max(0,1-e.cooldown/12))
       }
     }
     for(const shot of s.shots) {
@@ -510,7 +558,10 @@ export class Enemies {
   dispose() {
     for(const pool of this.pools.values()) {
       for(const g of pool.geo) g.dispose()
-      for(const m of pool.models) m.removeFromParent()
+      for(const m of pool.models) {
+        if(m.name==='turret') (m.children[0] as Model).geometry.dispose()
+        m.removeFromParent()
+      }
     }
     this.pools.clear()
     this.metal.dispose()

@@ -5,8 +5,8 @@ import { event, has, type Cargo, type GameState, type Input, type Level, type Pl
 export { solid }
 
 const TURN = Math.PI / 16
-const SWING = Math.PI / 64
-const CABLE = 32
+export const SWING = Math.PI / 64
+export const CABLE = 32
 // One unit of impulse is 1/256 pixel per physics update. Body velocities
 // use pixels per display tick, with two display ticks per physics update.
 const UNIT = 1 / 512
@@ -21,7 +21,7 @@ export function launch(s:GameState) {
   Object.assign(p,{
     x:s.level.dock.x,y:s.level.dock.y-1,vx:0,vy:-.75,angle:0,launch:36,
     pilot:false,thrusting:false,boosting:false,shield:false,underwater:false,
-    fuel:p.maxFuel,tow:null,tether:undefined,flightInput:undefined,anti:false,cooldown:0,
+    fuel:p.maxFuel,tow:null,tether:undefined,flightInput:undefined,impact:undefined,anti:false,cooldown:0,
   })
   event(s,'launch',p)
 }
@@ -157,7 +157,8 @@ function swing(s:GameState,c:Cargo,g:number) {
   const speed=limit(t.speed+torque+kick,256)
   t.angle=wrap(t.angle+Math.trunc(speed)/256,128)
   t.speed=approachZero(speed,1)
-  // Original cable lengths are quantized to whole world pixels.
+  // Keep pickup, unloading and warp tests on the original whole-pixel grid.
+  // The visible cable uses the continuous angle in render/motion.ts.
   const phase=Math.floor(t.angle)
   const near=Math.round(CABLE*Math.sin((phase%32)*SWING))
   const far=Math.round(CABLE*Math.sin((31-phase%32)*SWING))
@@ -270,6 +271,7 @@ function move(s:GameState) {
   p.vy=limit(p.vy,1.5)
   p.x+=Math.trunc(p.vx/UNIT)/256
   p.y+=Math.trunc(p.vy/UNIT)/256
+  const {vx,vy}=p
   const impact=Math.max(collide(l,p,p.pilot ? 5:7.75),towers(s))
   if(impact<=.03) return
   const reduction=p.shield ? (has(s,'superShield')?16:8) : 1
@@ -277,6 +279,10 @@ function move(s:GameState) {
   if(damage>0){
     p.fuel=Math.max(0,p.fuel-damage)
     if(!p.shield)p.invulnerable=96
+  }
+  // The change in velocity gives the wall normal even for a glancing hit.
+  if(damage>0 || p.shield){
+    p.impact={tick:s.tick,shield:p.shield,angle:Math.atan2(vx-p.vx,p.vy-vy)}
   }
   event(s,'impact',p,{value:damage})
 }
@@ -293,7 +299,10 @@ export function flight(s:GameState,input:Input,pressed:Input) {
     if(has(s,'shield'))p.shield=true
   }
   if(input.up || pressed.up || p.pilot || s.bonus) p.shield=false
-  if(old!==p.shield) event(s,'shield',p,{value:Number(p.shield)})
+  if(old!==p.shield){
+    p.impact=undefined
+    event(s,'shield',p,{value:Number(p.shield)})
+  }
   if(s.tick&1){
     p.flightInput={...input}
     return

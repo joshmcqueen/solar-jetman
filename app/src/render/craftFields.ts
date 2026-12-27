@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Parts } from './craftParts'
 import { wormhole } from './craftCargo'
-import type { Warp } from '../types'
+import type { Player, Warp } from '../types'
 
 const projected = `
   varying vec3 n;
@@ -13,36 +13,68 @@ const projected = `
   }
 `
 
-/** Four hot orange plates rotate on the edge of a translucent force field. */
-export function shield():T.Group {
+/** Four short, tapered gold arcs orbit clockwise, a quarter turn in eight
+ * ticks. The sphere only lights up when something strikes the raised shield. */
+export function shield() {
   const p=new Parts()
   for(let i=0;i<4;i++){
-    const a=i*Math.PI/2 + .47
-    p.add('#ff651d',new T.TorusGeometry(12,.62,6,18,.63),0,0,0,0,0,a)
-    p.add('#fffac0',new T.TorusGeometry(12,.31,6,18,.52),0,0,.52,0,0,a+.055)
+    const a=i*Math.PI/2
+    // Nested ribbons give each vane a copper edge and a hot leading tip.
+    const vane=(color:string,r:number,z:number,span:number,offset:number)=>{
+      const g=new T.TorusGeometry(12,r,10,24,span)
+      const pos=g.getAttribute('position')
+      for(let j=0;j<pos.count;j++){
+        const f=(j%25)/24, theta=f*span
+        const x=12*Math.cos(theta),y=12*Math.sin(theta)
+        const taper=Math.pow(Math.sin(f*Math.PI),.55)*(1.17-.42*f)
+        pos.setXYZ(j,x+taper*(pos.getX(j)-x),y+taper*(pos.getY(j)-y),taper*pos.getZ(j))
+      }
+      p.add(color,g,0,0,z,0,0,a-span/2+offset)
+    }
+    vane('#ff4e0b',1.12,0,.74,0)
+    vane('#ffaf19',.82,.65,.59,-.035)
+    vane('#fff8b3',.43,1.21,.43,-.08)
   }
   const arcs=p.build()
-  const field = new T.ShaderMaterial({
-    uniforms:{clock:{value:0}}, transparent:true, depthWrite:false, blending:T.AdditiveBlending,
+  arcs.name='Shield arcs'
+  const field=new T.ShaderMaterial({
+    uniforms:{phase:{value:0},source:{value:new T.Vector2()}},
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:projected,fragmentShader:`
-      uniform float clock;
+      uniform float phase;
+      uniform vec2 source;
       varying vec3 n;
       void main(){
         vec3 d=normalize(n);
-        float fresnel=pow(1.-abs(d.z),2.1);
-        float scan=pow(abs(cos(d.y*6.+clock*3.2)),28.);
-        float spark=pow(max(0.,dot(d,normalize(vec3(-.7,.85,.4)))),42.);
-        gl_FragColor=vec4(.23,.81,1.,fresnel*(.68+.28*scan)+.39*spark+.013);
+        float rim=pow(1.-max(0.,d.z),1.6);
+        float dist=length(d-vec3(source,0.));
+        float front=dist-2.45*phase;
+        float wave=exp(-60.*front*front);
+        float flare=exp(-3.8*dist*dist-5.*phase);
+        float falloff=1.-smoothstep(.07,1.,phase);
+        vec3 blue=mix(vec3(.015,.27,1.),vec3(.23,.96,1.),rim+wave*.45);
+        vec3 color=mix(blue,vec3(1.,.98,.77),flare);
+        float light=.055+.94*rim+.51*flare+wave*(.08+.42*rim);
+        gl_FragColor=vec4(color,min(1.,light*falloff));
         #include <colorspace_fragment>
       }`
   })
-  const group=new T.Group()
-  group.add(new T.Mesh(new T.SphereGeometry(11.88,40,24),field),arcs)
-  group.userData.tick=(t:number)=>{
-    field.uniforms.clock.value=t
-    arcs.rotation.z=.29*Math.sin(4*t)
+  const group=new T.Group(), bubble=new T.Mesh(new T.SphereGeometry(12.6,56,36),field)
+  bubble.name='Shield impact'
+  bubble.visible=false
+  group.add(arcs,bubble)
+  function update(tick:number,hit?:Player['impact']){
+    arcs.rotation.z=-(tick%32)*Math.PI/16
+    const age=hit?.shield ? tick-hit.tick : Infinity
+    bubble.visible=age>=0 && age<22
+    if(bubble.visible && hit){
+      const phase=age/22
+      field.uniforms.phase.value=phase
+      field.uniforms.source.value.set(Math.sin(hit.angle),Math.cos(hit.angle))
+      bubble.scale.setScalar(1+.075*Math.sin(Math.PI*phase))
+    }
   }
-  return group
+  return Object.assign(group,{update})
 }
 
 export function warp(w:Warp):T.Group {

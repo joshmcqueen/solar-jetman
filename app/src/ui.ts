@@ -4,6 +4,8 @@ import { canEquip, gear, stock } from './economy'
 import { displayWarps } from './warps'
 import './ui.css'
 
+declare const __VERSION__: string
+
 const esc = (t = '') => t.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const num = (n: number) => Math.max(0, Math.trunc(n)).toString().padStart(6, '0')
 const id = (n: number) => String(n).padStart(2, '0')
@@ -66,6 +68,7 @@ const icons = {
   resume: '<path d="M3 4v6h6M4 9a9 9 0 1 1 .6 7M12 7v5l3 2"/>',
   password: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/>',
   controls: '<path d="M8 5h8c4 0 5 3 6 9 1 7-2 7-6 2H8c-4 5-7 5-6-2C3 8 4 5 8 5ZM8 9v4m-2-2h4m5 1h.1m2.7-2h.1"/>',
+  about: '<circle cx="12" cy="12" r="9.5"/><path d="M11 11h1v5m-1.5 0h3M12 7.6v.1"/>',
   sound: '<path d="M2 9h4l6-5v16l-6-5H2Zm14 0a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>',
   silent: '<path d="M2 9h4l6-5v16l-6-5H2Zm14 0 6 6m-6 0 6-6"/>',
   next: '<path d="m7 4 8 8-8 8"/>',
@@ -96,13 +99,24 @@ function footer(v: MenuView, backAction = 'Back') {
   </footer>`
 }
 function title(v: MenuView) {
-  const labels = ['play', 'resume', 'password', 'controls'] as const
-  return `${logo}<nav class="sj-title-options" aria-label="Main menu">${v.items.map((item, i) => {
-    if (i === 4) return ''
-    return button(v, i, `${icon(labels[i])}<strong>${esc(item.label)}</strong>${item.detail ? `<small>${esc(item.detail)}</small>` : ''}`, 'sj-title-btn')
+  const labels = ['play', 'resume', 'password', 'controls', 'about'] as const
+  return `${logo}<nav class="sj-title-options" aria-label="Main menu">${labels.map((label, i) => {
+    const item=v.items[i]
+    return button(v, i, `${icon(label)}<strong>${esc(item.label)}</strong>${item.detail ? `<small>${esc(item.detail)}</small>` : ''}`, 'sj-title-btn')
   }).join('')}</nav>
-  ${v.items[4] ? button(v, 4, icon(v.muted ? 'silent' : 'sound'), 'sj-sound') : ''}
+  <span class="sj-version">v${__VERSION__}</span>
+  ${button(v, labels.length, icon(v.muted ? 'silent' : 'sound'), 'sj-sound')}
   ${footer(v)}`
+}
+
+function about(v: MenuView) {
+  return `<section class="sj-sheet sj-standard sj-about">
+    ${heading({...v,subtitle:'Version '+__VERSION__})}
+    <p>I loved playing Solar Jetman as a kid. I still think it’s one of the most underrated games on the NES.</p>
+    <p>I built this version entirely with <strong>OpenAI Astra 6.3</strong>.</p>
+    <p>Enjoy rediscovering it!<span class="sj-signature">— Josh McQueen</span></p>
+    ${options(v)}
+  </section>${footer(v)}`
 }
 
 function heading(v: MenuView) {
@@ -241,6 +255,7 @@ function loadout(s: GameState) {
 function menu(s: GameState, v: MenuView) {
   switch (s.mode) {
     case 'title': return title(v)
+    case 'about': return about(v)
     case 'controls': return controls(v)
     case 'password': return password(v)
     case 'map': return mapScreen(s,v)
@@ -277,10 +292,10 @@ function hud(s: GameState, v: MenuView) {
         <div class="sj-pilots">${icon(s.player.pilot ? 'suit' : 'pod')}<strong></strong></div>
         <div class="sj-score"><span>Points</span><b></b></div>
       </div>
-    </div>
-    ${bonus ? `<div class="sj-bonus"><span>${s.bonus?.kind === 'bonus' ? 'Bonus' : 'Cyberzone'}</span><b></b></div>` : ''}
-    ${controls ? `<div class="sj-steer">${controls}</div>` : ''}
-    <div class="sj-notice" role="status" hidden></div>`
+      ${bonus ? `<div class="sj-bonus"><span>${s.bonus?.kind === 'bonus' ? 'Bonus' : 'Cyberzone'}</span><b></b></div>` : ''}
+      ${controls ? `<div class="sj-steer">${controls}</div>` : ''}
+      <div class="sj-notice" role="status" hidden></div>
+    </div>`
 }
 function gauge(el: HTMLElement | undefined, value: number) {
   if (!el) return

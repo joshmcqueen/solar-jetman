@@ -4,6 +4,7 @@ import {Controls} from './input'
 import {AudioEngine} from './audio'
 import {UI} from './ui'
 import {Display} from './render/scene'
+import {Motion} from './render/motion'
 import type {GameEvent} from './types'
 
 declare const __TEST__:boolean
@@ -13,6 +14,7 @@ const host=document.getElementById('overlay')!
 function boot(){
   const game=new Game({read:()=>localStorage.getItem(slot),write:data=>localStorage.setItem(slot,data)})
   const clock=new FixedClock()
+  const motion=new Motion()
   const sound=new AudioEngine()
   const screen=new Display(document.getElementById('space') as HTMLCanvasElement)
   const controls=new Controls(()=>sound.unlock(),()=>{game.pause();clock.reset()},key=>game.type(key))
@@ -29,12 +31,13 @@ function boot(){
       if(game.s.mode!=='pause'&&game.s.mode!=='map')t+=Math.min(.1,delta)
       clock.advance(delta,()=>{
         game.step(controls.sample())
+        motion.step(game.s)
         game.gamepad=controls.gamepad
         events.push(...game.s.events)
       })
       if(game.muted!==muted){muted=game.muted;sound.mute(muted)}
       sound.update(game.s,events)
-      screen.draw(game.s,events,t,game.frame)
+      screen.draw(motion.view(game.s,clock.alpha),events,t,game.frame)
       ui.update(game.s,game.view())
       events.length=0
     }

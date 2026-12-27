@@ -63,7 +63,7 @@ function flightTrack(planet: number) {
 function musicFor(s: GameState, current: number) {
   switch (s.mode) {
     case 'controls': case 'pause': case 'map': return current
-    case 'title': case 'intro': case 'password': return 1
+    case 'title': case 'intro': case 'password': case 'about': return 1
     case 'briefing': return flightTrack(s.progress.planet) - 1
     case 'landing': return 3
     case 'shop': case 'depart': return 4
